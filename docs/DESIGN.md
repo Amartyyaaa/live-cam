@@ -155,7 +155,7 @@ No camera needed — the conversation becomes the stage, with the stranger's cou
 2. **Safety is visible, not buried.** Report is always one tap away (and works for the person you just skipped),
    reporting blurs the video, and safety reassurance fills empty states.
 3. **Global by default.** Server-rendered translations, right-to-left layouts, interests that match across languages,
-   flags that work everywhere, low-bandwidth video defaults, and a long-polling fallback for restrictive networks.
+   flags that work everywhere, low-bandwidth video defaults, and connections that reconnect by themselves.
 4. **Respect the device.** Mobile-first split screen and swipe gestures, keyboard shortcuts on desktop, the back button
    closes the chat, the camera turns off when you leave.
 5. **Accessible.** Keyboard-reachable controls, visible focus, screen-reader labels and live regions for messages,

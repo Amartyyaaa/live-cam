@@ -5,3 +5,8 @@ node_modules/
 .DS_Store
 test-results/
 playwright-report/
+
+# Cloudflare build output and local state
+/worker/generated.js
+/.wrangler/
+/.dev.vars

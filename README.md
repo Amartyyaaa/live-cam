@@ -45,7 +45,8 @@ lobby with your camera preview → **Start** → meet someone. Nobody is matched
 - 🌍 **12 languages**, server-rendered (instant, SEO-indexed `/es`, `/hi`, `/ar`… with `hreflang`):
   English, Español, Português, Français, Deutsch, العربية (RTL), हिन्दी, Bahasa Indonesia, Türkçe, Русский, 日本語, 简体中文
 - Auto-detects the browser language; remembers manual choice
-- Low-bandwidth defaults (640×480, capped bitrate) for mobile networks; WebSocket with HTTP long-polling fallback for restrictive networks
+- Low-bandwidth defaults (640×480, capped bitrate) for mobile networks; a tiny WebSocket protocol with automatic reconnect
+- Runs on a Node.js server **or free on Cloudflare Workers** (no credit card) — same code, same pages
 - STUN + **TURN** support (self-hosted coturn, any provider, or Cloudflare's global TURN) so strict NATs and mobile carriers connect
 
 **Safety** (the reason Omegle shut down in 2023 — take it seriously)
@@ -120,7 +121,7 @@ npm run dev
 ```mermaid
 sequenceDiagram
     participant A as Browser A
-    participant S as Server (Node.js + Socket.IO)
+    participant S as Server (Node.js, or Cloudflare Worker + Durable Object)
     participant B as Browser B
     A->>S: find {mode, interests, language}
     B->>S: find {mode, interests, language}
@@ -189,9 +190,49 @@ too, not just the page.
 
 ## Deploying
 
-The app is a single Node.js process with no database. Anything that runs Node, supports WebSockets **and keeps a
-permanent disk** for `DATA_DIR` works: **Render, Railway, Fly.io, DigitalOcean App Platform, a VPS…** (Without a
-permanent disk every account is lost when the server restarts.)
+Three ways to put Omigo online:
+
+1. **Free, always on: Cloudflare Workers** — no credit card, a fixed `https://omigo.<you>.workers.dev` address.
+   Sign-in there is Google-only (see below).
+2. **Free, from your own computer** — `share-windows.bat` gives your PC a temporary public link.
+3. **A Node.js host** — a single Node.js process with no database. Anything that runs Node, supports WebSockets
+   **and keeps a permanent disk** for `DATA_DIR` works: **Render, Railway, Fly.io, DigitalOcean App Platform, a VPS…**
+   (Without a permanent disk every account is lost when the server restarts.)
+
+### Free hosting on Cloudflare (no credit card)
+
+The same app runs on Cloudflare's free Workers plan: [`worker/`](worker) renders the pages and a single
+**Durable Object** (`worker/lobby.js`) runs the matching, chat and sign-in API with the same code as the Node
+server, keeping accounts, bans and reports in its built-in SQLite database. [`wrangler.jsonc`](wrangler.jsonc) holds
+the settings.
+
+1. Create a free account at [dash.cloudflare.com/sign-up](https://dash.cloudflare.com/sign-up) (email and password,
+   no card) and confirm your email.
+2. Open **Workers & Pages** and pick your free `workers.dev` subdomain when asked.
+3. **Create → Import a repository**: connect GitHub, choose this repository, name the project **`omigo`** (it must
+   match `"name"` in `wrangler.jsonc`) and pick the branch to deploy. Keep the suggested deploy command
+   `npx wrangler deploy`; there is no separate build command (wrangler runs `scripts/build-worker.mjs` itself).
+4. **Deploy.** After a minute or two the site is live at `https://omigo.<your-subdomain>.workers.dev`. Every push
+   to that branch redeploys it.
+
+Settings live in `wrangler.jsonc` → `"vars"` (they are applied on every deploy, so change them there):
+
+- `GOOGLE_CLIENT_ID` — while it's empty the site runs in **anonymous mode** (the 18+ guidelines dialog, no
+  accounts). Create a client ID as described in [Accounts & sign-in](#accounts--sign-in), with
+  `https://omigo.<your-subdomain>.workers.dev` as an authorized JavaScript origin, and paste it here to require
+  "Continue with Google" before chatting.
+- `CONTACT_EMAIL` — shown on the Terms and Privacy pages.
+- Email + password sign-up stays off (`ALLOW_EMAIL_SIGNUP: "false"`): the free plan allows about 10 ms of computing
+  per request, too little to check passwords safely.
+
+Secrets go in the dashboard instead (**your Worker → Settings → Variables and Secrets**, type *Secret*):
+`ADMIN_TOKEN` for the admin API, and optionally `CLOUDFLARE_TURN_KEY_ID` + `CLOUDFLARE_TURN_API_TOKEN` for a TURN
+relay. A secret `SERVER_SECRET` is optional (one is generated and stored automatically).
+
+Free-plan limits: 100,000 requests a day (each page view, API call or connection counts, and chat messages count
+at roughly 1/20 of a request), resetting at 00:00 UTC; above that the site stops answering until the reset. No
+limit on how many people are online at once. Try it locally with `npm run dev:cloudflare`, test it with
+`npm run test:cloudflare`, or deploy from your computer with `npm run deploy:cloudflare`.
 
 ### Free: share it from your own computer (Windows)
 
@@ -327,8 +368,10 @@ the cost of fighting misuse. Plan for it from day one:
 
 - **One instance** comfortably handles thousands of concurrent users (signalling is tiny; media is peer-to-peer).
 - **Several instances**: the matchmaking queue lives in memory. Move it to Redis (the `Matchmaker` class is pure
-  and isolated for exactly this) and add the Socket.IO Redis adapter, with sticky sessions for the polling fallback.
-  Accounts live in one JSON file (`UserStore`): move them to a database such as PostgreSQL at the same time.
+  and isolated for exactly this) and relay messages between servers with Redis pub/sub. Accounts live in one JSON
+  file (`UserStore`): move them to a database such as PostgreSQL at the same time.
+- **On Cloudflare**, one Durable Object holds everyone; Cloudflare advises keeping a single object under about
+  1,000 requests a second, so very large audiences would need the lobby split by region or language.
 - **Bandwidth** goes almost entirely to TURN: budget roughly 0.5–1 Mbps per relayed participant.
 
 ## Languages
@@ -353,8 +396,8 @@ npm test
 ```
 
 Unit and integration tests: matchmaking, moderation, sanitising, TURN credentials, geo, accounts (password hashing,
-sessions, Google token checks, guidelines), real Socket.IO clients against the real server, HTTP security headers,
-admin API.
+sessions, Google token checks, guidelines), real WebSocket clients (the browser's own client code) against the real
+server, HTTP security headers, admin API.
 
 ```bash
 npm run test:e2e
@@ -366,21 +409,35 @@ sign out / sign in, text mode, RTL and the back button. Needs Playwright
 (`npm i -D playwright && npx playwright install chromium`).
 `npm run screenshots` regenerates `docs/screenshots/`; `npm run gen:landing` redraws the landing-page illustrations.
 
+```bash
+npm run test:cloudflare
+```
+
+The Cloudflare version end to end: starts `wrangler dev` (Cloudflare's own runtime, locally) and runs real browsers
+through guidelines, lobby, matching via the Durable Object, video, chat, bans that survive a reload, and text mode.
+
 ## Project structure
 
 ```
-server/
-  index.js          entry point (config, start, graceful shutdown)
-  app.js            wires HTTP + Socket.IO + chat
+server/             shared by both runtimes, except where noted
+  index.js          Node entry point (config, start, graceful shutdown)
+  app.js            Node: wires HTTP + WebSockets (ws) + chat
+  web.js            Node: Express adapter for pages, API and static files
+  file-stores.js    Node: accounts, bans and reports saved in DATA_DIR
+  render-files.js   Node: reads translations and templates from disk
+  realtime.js       Socket.IO-style server over plain WebSockets (/ws)
   chat-server.js    sessions, pairing, signalling & message relay, reports
   matchmaker.js     the matching queue (pure, unit-tested)
-  moderation.js     reports, strikes, bans, persistence
-  auth.js           sign-in API, session cookies, Google ID-token checks
-  users.js          accounts store (scrypt passwords, guidelines acceptance)
-  web.js            pages, security headers, admin API
-  render.js         server-side i18n templating
-  ice.js geo.js sanitize.js rate-limit.js client-ip.js config.js
+  moderation.js     reports, strikes, bans
+  api.js            JSON API: sign-in, guidelines, stats, admin
+  users.js          accounts (scrypt passwords, guidelines acceptance)
+  session.js        signed session cookies
+  google.js         Google ID-token checks (Web Crypto)
+  pages.js          page routes; render.js does the i18n templating
+  headers.js ice.js geo.js sanitize.js rate-limit.js client-ip.js config.js
   views/            HTML templates (+ legal docs)
+worker/             Cloudflare: index.js (pages, routing), lobby.js (Durable Object), sql-stores.js
+wrangler.jsonc      Cloudflare settings
 public/
   js/               browser modules: main (screens), intro (word-cloud animation), account (sign-in &
                     guidelines), lobby, camera, chat, peer (WebRTC), media, i18n…
@@ -395,7 +452,7 @@ docs/               design system, screenshots
 
 ## Credits
 
-[Socket.IO](https://socket.io) & [Express](https://expressjs.com) (MIT) ·
+[ws](https://github.com/websockets/ws) & [Express](https://expressjs.com) (MIT) ·
 [Lucide](https://lucide.dev) icons (ISC) ·
 [Bricolage Grotesque](https://github.com/ateliertriay/bricolage) (OFL) ·
 flag font from [country-flag-emoji-polyfill](https://github.com/talkjs/country-flag-emoji-polyfill) with

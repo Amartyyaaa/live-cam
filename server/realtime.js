@@ -213,3 +213,13 @@ export function handshakeFromUrl(url) {
   }
   return auth;
 }
+
+/** Which page origins may open /ws (ALLOWED_ORIGINS + PUBLIC_URL; anyone when neither is set). */
+export function originChecker(config) {
+  const allowed = new Set(config.allowedOrigins.map((o) => o.replace(/\/+$/, '')));
+  if (config.publicUrl) allowed.add(new URL(config.publicUrl).origin);
+  if (!allowed.size) return () => true;
+  // Browsers always send Origin on websocket requests; other sites can't
+  // embed our matchmaking. (Not a security boundary — scripts can fake it.)
+  return (headers) => !headers.origin || allowed.has(headers.origin);
+}

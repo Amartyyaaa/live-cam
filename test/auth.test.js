@@ -148,3 +148,11 @@ test('normalizeEmail', () => {
   assert.equal(normalizeEmail('a@b'), null);
   assert.equal(normalizeEmail(42), null);
 });
+
+test('sign-in is only required when some way to sign in is switched on', async () => {
+  const { loadConfig } = await import('../server/config.js');
+  assert.equal(loadConfig({}).auth.required, true, 'email sign-up is on by default');
+  assert.equal(loadConfig({ ALLOW_EMAIL_SIGNUP: 'false' }).auth.required, false, 'no method → anonymous mode');
+  assert.equal(loadConfig({ ALLOW_EMAIL_SIGNUP: 'false', GOOGLE_CLIENT_ID: 'x.apps.googleusercontent.com' }).auth.required, true);
+  assert.equal(loadConfig({ REQUIRE_SIGN_IN: 'false' }).auth.required, false);
+});

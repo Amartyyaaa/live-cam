@@ -79,8 +79,10 @@ export function loadConfig(env = process.env) {
     },
 
     auth: {
-      // Users must sign in (and accept the guidelines) before chatting.
-      required: readBool(env, 'REQUIRE_SIGN_IN', true),
+      // Users must sign in (and accept the guidelines) before chatting — as long as some way to sign in is
+      // switched on. Otherwise the site runs in anonymous mode (18+ guidelines dialog only) instead of locking
+      // everyone out, e.g. on Cloudflare before GOOGLE_CLIENT_ID is set.
+      required: readBool(env, 'REQUIRE_SIGN_IN', true) && (readBool(env, 'ALLOW_EMAIL_SIGNUP', true) || Boolean((env.GOOGLE_CLIENT_ID || '').trim())),
       // OAuth client ID from Google Cloud Console → enables "Sign in with Google".
       googleClientId: (env.GOOGLE_CLIENT_ID || '').trim(),
       allowEmail: readBool(env, 'ALLOW_EMAIL_SIGNUP', true),

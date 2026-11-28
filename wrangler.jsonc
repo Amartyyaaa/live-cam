@@ -1,0 +1,35 @@
+// Omigo on Cloudflare Workers — free plan, no credit card.
+// Deploy steps: README.md → "Free hosting on Cloudflare".
+{
+  "$schema": "https://unpkg.com/wrangler@4.169.0/config-schema.json",
+  "name": "omigo",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+
+  // Bundles translations and page templates into worker/generated.js before each deploy.
+  "build": { "command": "node scripts/build-worker.mjs" },
+
+  // Everything in public/ (CSS, JS, images, fonts) is served directly by Cloudflare.
+  "assets": { "directory": "./public" },
+
+  // One "Lobby" holds every connection and keeps accounts, bans and reports in its SQLite database.
+  "durable_objects": { "bindings": [{ "name": "LOBBY", "class_name": "Lobby" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Lobby"] }],
+
+  "vars": {
+    "APP_NAME": "Omigo",
+    // Paste your Google client ID here to require "Continue with Google" before chatting.
+    // While it's empty, the site runs in anonymous mode (the 18+ guidelines dialog only).
+    "GOOGLE_CLIENT_ID": "",
+    // Email + password sign-up is off here: the free plan gives too little computing time to check
+    // passwords safely. Google sign-in verifies the email address anyway.
+    "ALLOW_EMAIL_SIGNUP": "false",
+    // Shown on the Terms and Privacy pages.
+    "CONTACT_EMAIL": "support@example.com",
+    // Cloudflare tells us each visitor's real address (used, hashed, for bans).
+    "CLIENT_IP_HEADER": "cf-connecting-ip"
+  },
+
+  "observability": { "enabled": true }
+}

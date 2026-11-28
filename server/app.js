@@ -15,22 +15,13 @@ import { IceProvider } from './ice.js';
 import { FileStore, fileUserStorage } from './file-stores.js';
 import { GoogleVerifier } from './google.js';
 import { Moderation } from './moderation.js';
-import { RealtimeServer, handshakeFromUrl } from './realtime.js';
+import { RealtimeServer, handshakeFromUrl, originChecker } from './realtime.js';
 import { Renderer } from './render.js';
 import { readPageSources } from './render-files.js';
 import { UserStore } from './users.js';
 import { createWebApp } from './web.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-
-export function originChecker(config) {
-  const allowed = new Set(config.allowedOrigins.map((o) => o.replace(/\/+$/, '')));
-  if (config.publicUrl) allowed.add(new URL(config.publicUrl).origin);
-  if (!allowed.size) return () => true;
-  // Browsers always send Origin on websocket requests; other sites can't
-  // embed our matchmaking. (Not a security boundary — scripts can fake it.)
-  return (headers) => !headers.origin || allowed.has(headers.origin);
-}
 
 /**
  * Without SERVER_SECRET we generate one and keep it in DATA_DIR, so sign-ins
