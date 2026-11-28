@@ -1,10 +1,10 @@
-# Hiyo — say hi to the world 👋
+# Omigo — say hi to the world 👋
 
 Random 1-on-1 **video and text chat** with strangers from every corner of the planet — in the spirit of Omegle and
 Monkey, rebuilt for a worldwide audience with safety, speed and 12 languages from day one.
 
-> **Working name.** "Hiyo" is a placeholder brand — change it with one setting (`APP_NAME`). See
-> [docs/DESIGN.md](docs/DESIGN.md) for the name shortlist and the full UI design system.
+> **Name.** The brand is set with one setting, `APP_NAME` (default `Omigo`). See
+> [docs/DESIGN.md](docs/DESIGN.md) for the naming notes and the full UI design system.
 
 <p align="center">
   <img src="docs/screenshots/home-desktop.jpg" alt="Landing page: the name spelled out of hellos in many languages" width="45%">
@@ -145,7 +145,7 @@ Everything is set with environment variables — see [`.env.example`](.env.examp
 
 | Variable | Default | What it does |
 |---|---|---|
-| `APP_NAME` | `Hiyo` | Brand name on every page, title and the PWA manifest |
+| `APP_NAME` | `Omigo` | Brand name on every page, title and the PWA manifest |
 | `PUBLIC_URL` | — | Your site URL (canonical / hreflang / social links, allowed origin) |
 | `CONTACT_EMAIL` | `support@example.com` | Shown on legal pages — **set it** |
 | `REQUIRE_SIGN_IN` | `true` | Sign in + accept the guidelines before chatting (`false` = anonymous, 18+ dialog only) |
@@ -177,7 +177,7 @@ too, not just the page.
      (app name, support email; the default scopes are enough).
   2. **APIs & Services → Credentials → Create credentials → OAuth client ID → Web application.**
   3. Under **Authorized JavaScript origins** add `http://localhost:3000` and `http://localhost` for testing, plus your
-     real site, e.g. `https://hiyo.example`.
+     real site, e.g. `https://omigo.example`.
   4. Set `GOOGLE_CLIENT_ID=<the id>.apps.googleusercontent.com` and restart. The sign-in page then shows the Google
      button, with email under **More sign-in options**.
 
@@ -195,17 +195,17 @@ The app is a single Node.js process with no database. Anything that runs Node an
 ### Docker
 
 ```bash
-docker build -t hiyo .
+docker build -t omigo .
 ```
 
 ```bash
-docker run -d -p 3000:3000 -v hiyo-data:/data --env-file .env --name hiyo hiyo
+docker run -d -p 3000:3000 -v omigo-data:/data --env-file .env --name omigo omigo
 ```
 
 ### VPS with automatic HTTPS (Caddy)
 
 ```caddyfile
-hiyo.example {
+omigo.example {
     reverse_proxy 127.0.0.1:3000
 }
 ```
@@ -233,9 +233,9 @@ connect”. Options:
    fingerprint
    use-auth-secret
    static-auth-secret=<same value as TURN_SECRET>
-   realm=turn.hiyo.example
-   cert=/etc/letsencrypt/live/turn.hiyo.example/fullchain.pem
-   pkey=/etc/letsencrypt/live/turn.hiyo.example/privkey.pem
+   realm=turn.omigo.example
+   cert=/etc/letsencrypt/live/turn.omigo.example/fullchain.pem
+   pkey=/etc/letsencrypt/live/turn.omigo.example/privkey.pem
    no-cli
    no-multicast-peers
    denied-peer-ip=10.0.0.0-10.255.255.255
@@ -243,7 +243,7 @@ connect”. Options:
    denied-peer-ip=192.168.0.0-192.168.255.255
    ```
 
-   Then set `TURN_URLS=turn:turn.hiyo.example:3478?transport=udp,turn:turn.hiyo.example:3478?transport=tcp,turns:turn.hiyo.example:5349?transport=tcp` and `TURN_SECRET`.
+   Then set `TURN_URLS=turn:turn.omigo.example:3478?transport=udp,turn:turn.omigo.example:3478?transport=tcp,turns:turn.omigo.example:5349?transport=tcp` and `TURN_SECRET`.
    For global users, run a few TURN servers in different regions.
 2. **Cloudflare Realtime TURN** — anycast across Cloudflare's network; set the two `CLOUDFLARE_TURN_*` variables.
 3. **Any TURN provider** with static credentials (`TURN_USERNAME` / `TURN_CREDENTIAL`).
@@ -254,21 +254,21 @@ Reports are kept in memory and appended to `DATA_DIR/reports.jsonl`; bans are sa
 Set `ADMIN_TOKEN` to enable:
 
 ```bash
-curl -H "Authorization: Bearer $ADMIN_TOKEN" https://hiyo.example/api/admin/reports?limit=50
+curl -H "Authorization: Bearer $ADMIN_TOKEN" https://omigo.example/api/admin/reports?limit=50
 ```
 
 ```bash
-curl -H "Authorization: Bearer $ADMIN_TOKEN" https://hiyo.example/api/admin/users?limit=50
+curl -H "Authorization: Bearer $ADMIN_TOKEN" https://omigo.example/api/admin/users?limit=50
 ```
 
 ```bash
 curl -X POST -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"key":"u:<userId from a report>","hours":720,"reason":"nudity"}' \
-  https://hiyo.example/api/admin/bans
+  https://omigo.example/api/admin/bans
 ```
 
 ```bash
-curl -X DELETE -H "Authorization: Bearer $ADMIN_TOKEN" https://hiyo.example/api/admin/bans/u:<userId>
+curl -X DELETE -H "Authorization: Bearer $ADMIN_TOKEN" https://omigo.example/api/admin/bans/u:<userId>
 ```
 
 Ban keys are `u:<userId>` (an account), `c:<clientId>` (one browser) or `i:<ipHash>` (a network — use sparingly;

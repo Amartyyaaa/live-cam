@@ -47,7 +47,7 @@ export function loadConfig(env = process.env) {
     host: env.HOST || '0.0.0.0',
 
     // Branding — rename the product without touching code.
-    appName: env.APP_NAME || 'Hiyo',
+    appName: env.APP_NAME || 'Omigo',
     publicUrl: (env.PUBLIC_URL || '').replace(/\/+$/, ''),
     contactEmail: env.CONTACT_EMAIL || 'support@example.com',
     allowedOrigins: readList(env, 'ALLOWED_ORIGINS'),

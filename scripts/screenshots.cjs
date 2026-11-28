@@ -104,7 +104,7 @@ function fakeCamera({ person, cameras }) {
 
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
-  process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'hiyo-shots-'));
+  process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'omigo-shots-'));
   process.env.AUTH_ATTEMPTS_PER_MINUTE = '200';
   delete process.env.GOOGLE_CLIENT_ID; // the email form photographs the same everywhere
   delete process.env.REQUIRE_SIGN_IN;

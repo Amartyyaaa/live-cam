@@ -1,13 +1,18 @@
-# Hiyo — name & UI design
+# Omigo — name & UI design
 
 ## 1. Name
 
 Requirements for a worldwide random-chat brand: short (2 syllables), easy to say in any language, no awkward meaning
 in major languages, friendly rather than “sketchy”, and room for a strong visual identity.
 
+**Chosen name: Omigo.** It sounds like *amigo* — “friend” in Spanish and Portuguese, and familiar far beyond — and
+opens with a round “O”, like the two circles of the logo. Three easy syllables in any language.
+
+The original shortlist:
+
 | Name | Meaning / why it works | Notes |
 |---|---|---|
-| **Hiyo** ⭐ (working name) | “Hi” + “yo” — two greetings understood almost everywhere. Playful like Monkey, friendly for all ages of adults | In Japanese ひよ evokes a chick (cute); no negative meanings found |
+| Hiyo (first working name) | “Hi” + “yo” — two greetings understood almost everywhere. Playful like Monkey, friendly for all ages of adults | In Japanese ひよ evokes a chick (cute); no negative meanings found |
 | Kismet | “Fate” in English, Turkish (*kısmet*), Hindi/Urdu (*kismat*), with Arabic/Persian roots — every chat is a lucky meeting | Common word: harder trademark & .com |
 | Pangea | The supercontinent when all land was one — “the whole world in one room” | Used by several companies |
 | Wavo | A wave is the universal hello gesture | Short, coinable |
@@ -17,7 +22,7 @@ in major languages, friendly rather than “sketchy”, and room for a strong vi
 | Strangr | Says exactly what it does; good for search | “Stranger danger” association |
 
 **Before committing:** search trademark databases (e.g. WIPO Global Brand Database, USPTO, EUIPO) and app stores, and
-check domains. Short `.com`s are usually taken — consider `.chat`, `.live`, `.app` or a prefix like `sayhiyo.com`.
+check domains. Short `.com`s are usually taken — consider `.chat`, `.live`, `.app` or a prefix like `getomigo.com`.
 The name is one setting (`APP_NAME`), so switching later costs nothing.
 
 ## 2. Brand

@@ -10,7 +10,7 @@ import express from 'express';
 import { KeyedLimiter } from './rate-limit.js';
 import { AuthError, publicUser } from './users.js';
 
-export const SESSION_COOKIE = 'hiyo_session';
+export const SESSION_COOKIE = 'omigo_session';
 
 const b64url = (buf) => Buffer.from(buf).toString('base64url');
 

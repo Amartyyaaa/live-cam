@@ -30,7 +30,7 @@ async function step(name, fn) {
 }
 
 async function main() {
-  process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'hiyo-e2e-'));
+  process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'omigo-e2e-'));
   process.env.INTEREST_WAIT_MS = '1500';
   process.env.REPORT_THRESHOLD = '1';
   process.env.AUTH_ATTEMPTS_PER_MINUTE = '200'; // every test browser shares 127.0.0.1

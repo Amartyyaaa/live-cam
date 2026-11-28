@@ -93,7 +93,7 @@ test('manual bans, unban and listings', () => {
 });
 
 test('FileStore persists bans across restarts', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hiyo-mod-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'omigo-mod-'));
   const store = new FileStore(dir, { logger: { warn() {} } });
   const { mod, now } = setup({ store });
   mod.ban(['c:persisted'], { ms: HOUR });
