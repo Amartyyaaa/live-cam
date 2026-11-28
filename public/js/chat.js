@@ -28,7 +28,7 @@ const coarsePointer = () => window.matchMedia?.('(pointer: coarse)').matches ?? 
 
 export class Chat {
   /**
-   * @param {{ socket: import('socket.io-client').Socket, camera: import('./camera.js').Camera,
+   * @param {{ socket: import('./net.js').Socket, camera: import('./camera.js').Camera,
    *           onLeave: () => void, onAuthNeeded: () => void }} opts
    */
   constructor({ socket, camera, onLeave, onAuthNeeded }) {

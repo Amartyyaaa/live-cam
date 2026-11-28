@@ -1,8 +1,10 @@
-// Integration tests: real HTTP server + real Socket.IO clients.
+// Integration tests: real HTTP server + real WebSocket clients (the same
+// client code the browser runs, public/js/net.js).
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import { io as connect } from 'socket.io-client';
+import WebSocket from 'ws';
+import { Socket } from '../public/js/net.js';
 import { createServer } from '../server/app.js';
 import { loadConfig } from '../server/config.js';
 
@@ -52,12 +54,11 @@ async function account({ url = base, accept = true, name = 'Tester' } = {}) {
 }
 
 function client({ clientId = crypto.randomUUID(), tz = 'Europe/Berlin', lang = 'en', cookie, url = base, headers = {} } = {}) {
-  const socket = connect(url, {
+  const extraHeaders = { ...headers, ...(cookie ? { cookie } : {}) };
+  const socket = new Socket(`${url.replace(/^http/, 'ws')}/ws`, {
     auth: { clientId, tz, lang },
-    transports: ['websocket'],
-    forceNew: true,
     reconnection: false,
-    extraHeaders: { ...headers, ...(cookie ? { cookie } : {}) },
+    createWebSocket: (address) => new WebSocket(address, { headers: extraHeaders }),
   });
   sockets.push(socket);
   socket.clientId = clientId;

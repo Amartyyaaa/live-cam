@@ -1,4 +1,4 @@
-// Real-time layer: one Socket.IO connection per browser tab.
+// Real-time layer: one WebSocket connection per browser tab (see realtime.js).
 //
 // Client -> server events
 //   find    { mode, interests, langOnly, lang }  (ack)  start searching / skip to next
@@ -39,7 +39,7 @@ function connectError(code, extra = {}) {
 const noop = () => {};
 
 /**
- * @param {import('socket.io').Server} io
+ * @param {import('./realtime.js').RealtimeServer} io
  * @param {{ config: any, ice: import('./ice.js').IceProvider, moderation: import('./moderation.js').Moderation,
  *           users: import('./users.js').UserStore, ipHashOf: (req: any) => string,
  *           logger?: Console, now?: () => number }} deps

@@ -1,33 +1,32 @@
-// Wires the HTTP app, accounts, Socket.IO and the chat layer together. Used
-// by server/index.js and by the integration tests.
+// Wires the HTTP app, accounts, the WebSocket layer and the chat logic
+// together on Node. Used by server/index.js and by the integration tests.
+// (worker/ wires the same modules together on Cloudflare.)
 
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Server } from 'socket.io';
+import { WebSocketServer } from 'ws';
 import { GoogleVerifier, createAuthRouter } from './auth.js';
 import { attachChat } from './chat-server.js';
 import { createIpTools } from './client-ip.js';
 import { IceProvider } from './ice.js';
 import { FileStore, Moderation } from './moderation.js';
+import { RealtimeServer, handshakeFromUrl } from './realtime.js';
 import { Renderer } from './render.js';
 import { UserStore } from './users.js';
 import { createWebApp } from './web.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-function originChecker(config) {
+export function originChecker(config) {
   const allowed = new Set(config.allowedOrigins.map((o) => o.replace(/\/+$/, '')));
   if (config.publicUrl) allowed.add(new URL(config.publicUrl).origin);
-  if (!allowed.size) return (req, callback) => callback(null, true);
-  // Browsers always send Origin on websocket/XHR requests; other sites can't
+  if (!allowed.size) return () => true;
+  // Browsers always send Origin on websocket requests; other sites can't
   // embed our matchmaking. (Not a security boundary — scripts can fake it.)
-  return (req, callback) => {
-    const origin = req.headers.origin;
-    callback(null, !origin || allowed.has(origin));
-  };
+  return (headers) => !headers.origin || allowed.has(headers.origin);
 }
 
 /**
@@ -98,18 +97,35 @@ export function createServer(config, { logger = console, store, users, ice, goog
   });
 
   const httpServer = http.createServer(app);
-  const io = new Server(httpServer, {
-    serveClient: true,
-    pingInterval: 20_000,
-    pingTimeout: 20_000,
-    maxHttpBufferSize: 256 * 1024,
-    allowRequest: originChecker(config),
+  const realtime = new RealtimeServer({ logger });
+  chat = attachChat(realtime, { config, ice: iceProvider, moderation, users: userStore, ipHashOf: ip.ipHashOf, logger });
+
+  // WebSocket connections arrive on /ws (see public/js/net.js).
+  const wss = new WebSocketServer({ noServer: true, maxPayload: realtime.maxPayload });
+  const originAllowed = originChecker(config);
+  httpServer.on('upgrade', (req, socket, head) => {
+    const pathname = (req.url || '').split('?')[0];
+    if (pathname !== '/ws' || !originAllowed(req.headers)) {
+      socket.end(`HTTP/1.1 ${pathname === '/ws' ? '403 Forbidden' : '404 Not Found'}\r\nConnection: close\r\n\r\n`);
+      return;
+    }
+    wss.handleUpgrade(req, socket, head, (ws) => {
+      const conn = {
+        send: (text) => ws.readyState === ws.OPEN && ws.send(text),
+        close: (code, reason) => ws.close(code, reason),
+      };
+      const handlers = realtime.accept(conn, { request: req, auth: handshakeFromUrl(req.url) });
+      ws.on('message', (data, isBinary) => {
+        if (!isBinary) handlers.message(data.toString());
+      });
+      ws.on('close', () => handlers.close());
+      ws.on('error', () => {});
+    });
   });
-  chat = attachChat(io, { config, ice: iceProvider, moderation, users: userStore, ipHashOf: ip.ipHashOf, logger });
 
   return {
     app,
-    io,
+    realtime,
     chat,
     moderation,
     users: userStore,
@@ -128,7 +144,9 @@ export function createServer(config, { logger = console, store, users, ice, goog
       chat.close();
       fileStore?.flush();
       userStore.flush();
-      await new Promise((resolve) => io.close(() => resolve()));
+      realtime.close();
+      for (const ws of wss.clients) ws.terminate();
+      await new Promise((resolve) => wss.close(() => resolve()));
       if (httpServer.listening) await new Promise((resolve) => httpServer.close(() => resolve()));
     },
   };
