@@ -189,8 +189,28 @@ too, not just the page.
 
 ## Deploying
 
-The app is a single Node.js process with no database. Anything that runs Node and supports WebSockets works:
-**Render, Railway, Fly.io, DigitalOcean App Platform, a VPS…**
+The app is a single Node.js process with no database. Anything that runs Node, supports WebSockets **and keeps a
+permanent disk** for `DATA_DIR` works: **Render, Railway, Fly.io, DigitalOcean App Platform, a VPS…** (Without a
+permanent disk every account is lost when the server restarts.)
+
+### Deploy on Render (easiest)
+
+The repository includes a Render Blueprint ([`render.yaml`](render.yaml)): a web service in Singapore on the
+**Starter** plan with a 1 GB disk for accounts and bans, and freshly generated `SERVER_SECRET` and `ADMIN_TOKEN`.
+Render's free plan can't be used: it sleeps after 15 minutes and can't keep a disk.
+
+1. Sign up at [render.com](https://render.com) with your GitHub account and add a payment card
+   (Starter is about $7 a month plus $0.25 for the disk — check [render.com/pricing](https://render.com/pricing)).
+2. **New → Blueprint**, pick this repository and the branch that contains `render.yaml`.
+3. Render asks for `CONTACT_EMAIL` (shown on the Terms and Privacy pages). Fill it in and click **Apply**.
+4. After the first build (a few minutes) the site is live at `https://omigo.onrender.com` (or a similar name if
+   that one is taken), with HTTPS. Every push to the branch redeploys it automatically; with a disk attached the
+   site restarts for about a minute during each update.
+
+Afterwards, in the service's **Environment** tab: add `GOOGLE_CLIENT_ID` for Google sign-in (and add the site's
+address to the client's *Authorized JavaScript origins*), copy `ADMIN_TOKEN` for the admin API, and — once you use
+your own domain (**Settings → Custom Domains**) — set `PUBLIC_URL` to it. Starter (0.5 CPU, 512 MB) suits a few
+thousand people online at once; switch the instance type to **Standard** when the site gets busy.
 
 ### Docker
 
