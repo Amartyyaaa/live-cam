@@ -193,6 +193,18 @@ The app is a single Node.js process with no database. Anything that runs Node, s
 permanent disk** for `DATA_DIR` works: **Render, Railway, Fly.io, DigitalOcean App Platform, a VPS…** (Without a
 permanent disk every account is lost when the server restarts.)
 
+### Free: share it from your own computer (Windows)
+
+Double-click **`share-windows.bat`**. It starts Omigo and opens a free Cloudflare
+[Quick Tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) (no account, money or card
+needed; it installs Cloudflare's `cloudflared` tool with `winget` the first time). After a few seconds it prints a
+public address like `https://some-random-words.trycloudflare.com` — share it, and anyone can use the site, cameras
+included. Accounts are saved on your computer in `data\`.
+
+Limits: the site is online only while your computer is awake and both windows stay open; the address changes every
+time you run it; Cloudflare meant Quick Tunnels for testing and allows about 200 requests at a time (roughly 200
+people at once). Google sign-in needs a fixed address, so use email accounts.
+
 ### Deploy on Render (easiest)
 
 The repository includes a Render Blueprint ([`render.yaml`](render.yaml)): a web service in Singapore on the
