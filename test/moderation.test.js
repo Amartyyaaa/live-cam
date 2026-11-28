@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { FileStore, Moderation } from '../server/moderation.js';
+import { FileStore } from '../server/file-stores.js';
+import { Moderation } from '../server/moderation.js';
 
 const HOUR = 3_600_000;
 

@@ -11,9 +11,9 @@
 //   {{NAME}}        HTML-escaped variable
 //   {{{NAME}}}      raw HTML variable (only for markup we build here)
 
-import crypto from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
+// The page sources (locales, templates, asset version) come from outside:
+// render-files.js reads them from disk on Node; the Cloudflare build bundles
+// them (scripts/build-worker.mjs).
 
 const RTL = new Set(['ar', 'fa', 'he', 'ur']);
 const LANGUAGE_ORDER = ['en', 'es', 'pt', 'fr', 'de', 'ar', 'hi', 'id', 'tr', 'ru', 'ja', 'zh'];
@@ -21,7 +21,7 @@ export const INTEREST_IDS = [
   'music', 'gaming', 'movies', 'anime', 'travel', 'sports',
   'books', 'art', 'tech', 'food', 'memes', 'languages',
 ];
-const DOCS = ['terms', 'privacy', 'guidelines'];
+export const DOCS = ['terms', 'privacy', 'guidelines'];
 
 // The logo: two circles — you and a stranger — and the spark where they meet.
 // Inline (not an <img>) so CSS can recolour and animate the parts.
@@ -99,46 +99,25 @@ export const flagEmoji = (code) => String.fromCodePoint(...[...code].map((c) => 
 // yet always fetch the new file after an update (a stale icons.svg would hide icons that were added since).
 const ASSET_URL = /(\/(?:icons\.svg|favicon\.svg|og-image\.png|(?:img|icons)\/[\w./-]+?\.(?:webp|png|jpg|svg)))(?=[#"')\s])/g;
 
-/** Short hash of every image and SVG in public/, so the version changes whenever any of them does. */
-function hashAssets(publicDir) {
-  const hash = crypto.createHash('sha256');
-  const walk = (dir) => {
-    let entries = [];
-    try {
-      entries = fs.readdirSync(dir, { withFileTypes: true });
-    } catch {
-      return;
-    }
-    for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
-      const file = path.join(dir, entry.name);
-      if (entry.isDirectory()) walk(file);
-      else if (/\.(svg|png|webp|jpg)$/.test(entry.name)) hash.update(`${path.relative(publicDir, file)}\0`).update(fs.readFileSync(file));
-    }
-  };
-  walk(publicDir);
-  return hash.digest('hex').slice(0, 10);
-}
+/**
+ * @typedef {{ locales: Record<string, any>, assetVersion: string,
+ *             templates: { index: string, doc: string, notFound: string, docs: Record<string, string> } }} PageSources
+ */
 
 export class Renderer {
   /**
-   * @param {{ root: string, config: { appName: string, contactEmail: string, limits: any }, cache?: boolean }} opts
+   * @param {{ config: { appName: string, contactEmail: string, limits: any }, source: () => PageSources,
+   *           cache?: boolean }} opts  cache: false re-reads the sources on every page (development)
    */
-  constructor({ root, config, cache = true }) {
-    this.root = root;
+  constructor({ config, source, cache = true }) {
     this.config = config;
+    this.source = source;
     this.cache = cache;
     this.#load();
   }
 
   #load() {
-    const localesDir = path.join(this.root, 'locales');
-    const viewsDir = path.join(this.root, 'server', 'views');
-    const read = (...p) => fs.readFileSync(path.join(viewsDir, ...p), 'utf8');
-
-    const files = fs.readdirSync(localesDir).filter((f) => f.endsWith('.json'));
-    const dicts = Object.fromEntries(
-      files.map((f) => [path.basename(f, '.json'), JSON.parse(fs.readFileSync(path.join(localesDir, f), 'utf8'))]),
-    );
+    const { locales: dicts, templates, assetVersion } = this.source();
     if (!dicts.en) throw new Error('locales/en.json is required');
 
     /** @type {Map<string, { code: string, name: string, dir: string, ogLocale: string, dict: Record<string, string> }>} */
@@ -159,13 +138,8 @@ export class Renderer {
       });
     }
 
-    this.assetVersion = hashAssets(path.join(this.root, 'public'));
-    this.templates = {
-      index: read('index.html'),
-      doc: read('doc.html'),
-      notFound: read('404.html'),
-      docs: Object.fromEntries(DOCS.map((name) => [name, read('docs', `${name}.html`)])),
-    };
+    this.assetVersion = assetVersion;
+    this.templates = templates;
   }
 
   #fresh() {

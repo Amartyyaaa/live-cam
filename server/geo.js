@@ -3,21 +3,10 @@
 // 1. Geo headers added by CDNs / platforms (free and accurate). Put the app
 //    behind Cloudflare and you get CF-IPCountry for every visitor.
 // 2. Fallback: the browser's IANA time zone ("Asia/Kolkata" -> IN), mapped
-//    with data generated from tzdata (scripts/gen-geo-data.mjs).
+//    with data generated from tzdata (scripts/gen-geo-data.mjs → data/geo.js).
 
-import { readFileSync } from 'node:fs';
+import data from './data/geo.js';
 
-function loadGeoData() {
-  try {
-    return JSON.parse(readFileSync(new URL('./data/geo.json', import.meta.url), 'utf8'));
-  } catch (err) {
-    // Flags are a nice-to-have: never refuse to start because of them.
-    console.warn(`[geo] ${err.message} — country flags fall back to CDN headers only (run: npm run gen:geo)`);
-    return { countries: [], tz: {} };
-  }
-}
-
-const data = loadGeoData();
 const COUNTRIES = new Set(data.countries);
 const TZ_TO_COUNTRY = new Map(Object.entries(data.tz));
 
@@ -33,7 +22,7 @@ const GEO_HEADERS = [
 export function isCountryCode(code) {
   if (typeof code !== 'string') return false;
   if (COUNTRIES.size) return COUNTRIES.has(code);
-  return /^[A-Z]{2}$/.test(code) && code !== 'XX' && code !== 'T1'; // geo.json missing
+  return /^[A-Z]{2}$/.test(code) && code !== 'XX' && code !== 'T1'; // no country list
 }
 
 export function countryFromTimeZone(tz) {

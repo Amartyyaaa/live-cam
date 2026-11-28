@@ -8,13 +8,16 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
-import { GoogleVerifier, createAuthRouter } from './auth.js';
+import { createApi } from './api.js';
 import { attachChat } from './chat-server.js';
 import { createIpTools } from './client-ip.js';
 import { IceProvider } from './ice.js';
-import { FileStore, Moderation } from './moderation.js';
+import { FileStore, fileUserStorage } from './file-stores.js';
+import { GoogleVerifier } from './google.js';
+import { Moderation } from './moderation.js';
 import { RealtimeServer, handshakeFromUrl } from './realtime.js';
 import { Renderer } from './render.js';
+import { readPageSources } from './render-files.js';
 import { UserStore } from './users.js';
 import { createWebApp } from './web.js';
 
@@ -62,7 +65,8 @@ export function createServer(config, { logger = console, store, users, ice, goog
   if (config.secretIsEphemeral && !inMemory) config.secret = persistentSecret(config.dataDir, logger) ?? config.secret;
 
   const fileStore = inMemory ? null : (store ?? new FileStore(config.dataDir, { logger }));
-  const userStore = users ?? new UserStore({ file: inMemory ? null : path.join(config.dataDir, 'users.json'), logger });
+  const userStore =
+    users ?? new UserStore({ storage: inMemory ? null : fileUserStorage(path.join(config.dataDir, 'users.json'), { logger }) });
   const moderation = new Moderation({
     threshold: config.moderation.reportThreshold,
     windowMs: config.moderation.reportWindowMs,
@@ -72,33 +76,31 @@ export function createServer(config, { logger = console, store, users, ice, goog
     store: fileStore,
   });
   const iceProvider = ice ?? new IceProvider(config.ice, { logger });
-  const renderer = new Renderer({ root: ROOT, config, cache: config.isProduction });
+  const renderer = new Renderer({ config, source: () => readPageSources(ROOT), cache: config.isProduction });
   const ip = createIpTools(config);
-  const authRouter = createAuthRouter({
+
+  const realtime = new RealtimeServer({ logger });
+  const chat = attachChat(realtime, { config, ice: iceProvider, moderation, users: userStore, ipHashOf: ip.ipHashOf, logger });
+  const api = createApi({
     config,
     users: userStore,
     moderation,
     google: google ?? new GoogleVerifier({ clientId: config.auth.googleClientId }),
-    clientKeyOf: ip.ipHashOf,
+    kick: (keys, until) => chat.kick(keys, until),
+    getStats: () => chat.stats(),
     logger,
   });
-
-  let chat;
   const app = createWebApp({
     config,
     renderer,
     publicDir: path.join(ROOT, 'public'),
+    api,
+    clientKeyOf: ip.ipHashOf,
     getStats: (full) => chat.stats(full),
-    moderation,
-    users: userStore,
-    authRouter,
-    kick: (keys, until) => chat.kick(keys, until),
     logger,
   });
 
   const httpServer = http.createServer(app);
-  const realtime = new RealtimeServer({ logger });
-  chat = attachChat(realtime, { config, ice: iceProvider, moderation, users: userStore, ipHashOf: ip.ipHashOf, logger });
 
   // WebSocket connections arrive on /ws (see public/js/net.js).
   const wss = new WebSocketServer({ noServer: true, maxPayload: realtime.maxPayload });

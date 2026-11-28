@@ -25,7 +25,7 @@ import { clientKey, ipKey, primaryKey, userKey } from './moderation.js';
 import { KeyedLimiter, TokenBucket } from './rate-limit.js';
 import { REPORT_REASONS, cleanInterests, cleanLang, cleanMessage, cleanSignal, isUuid } from './sanitize.js';
 import { detectCountry } from './geo.js';
-import { sessionUserId } from './auth.js';
+import { sessionUserId } from './session.js';
 import { GUIDELINES_VERSION } from './users.js';
 
 const TRANSCRIPT_SIZE = 30;

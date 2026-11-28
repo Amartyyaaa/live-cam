@@ -1,13 +1,10 @@
-// User accounts.
-//
-// Kept deliberately small: a JSON file in DATA_DIR (no database to install).
-// It comfortably handles tens of thousands of accounts on one server; for
-// more, or several servers, move this class onto Postgres — every caller goes
-// through the methods below.
+// User accounts, kept in memory and saved through a storage adapter:
+// a JSON file in DATA_DIR on Node (file-stores.js) or SQLite inside the
+// Cloudflare Durable Object (worker/sql-stores.js). Every caller goes
+// through the methods below, so moving to a real database later is local.
 
+import { Buffer } from 'node:buffer';
 import crypto from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
 
 /** Bump when the Terms / Guidelines change: everyone is asked to agree again. */
 export const GUIDELINES_VERSION = 1;
@@ -73,18 +70,19 @@ export class AuthError extends Error {
   }
 }
 
+/**
+ * @typedef {{ load(): any[], save(user: any, all: Map<string, any>): void, flush?(): void }} UserStorage
+ */
+
 export class UserStore {
-  /** @param {{ file?: string | null, logger?: Pick<Console, 'warn'>, now?: () => number }} [opts] */
-  constructor({ file = null, logger = console, now = Date.now } = {}) {
-    this.file = file ? path.resolve(file) : null;
-    this.logger = logger;
+  /** @param {{ storage?: UserStorage | null, now?: () => number }} [opts]  no storage = memory only (tests) */
+  constructor({ storage = null, now = Date.now } = {}) {
+    this.storage = storage;
     this.now = now;
     this.byId = new Map();
     this.byEmail = new Map();
     this.byGoogle = new Map();
-    this.saveTimer = null;
-    this.warned = false;
-    this.#load();
+    for (const user of storage?.load() ?? []) if (user?.id) this.#index(user);
   }
 
   get size() {
@@ -155,7 +153,7 @@ export class UserStore {
     if (!user) return null;
     user.guidelinesVersion = GUIDELINES_VERSION;
     user.guidelinesAcceptedAt = new Date(this.now()).toISOString();
-    this.#save();
+    this.#save(user);
     return user;
   }
 
@@ -163,7 +161,7 @@ export class UserStore {
     const user = this.get(id);
     if (!user) return;
     user.lastLoginAt = new Date(this.now()).toISOString();
-    this.#save();
+    this.#save(user);
   }
 
   /** Newest first, without secrets — for the admin API. */
@@ -175,18 +173,7 @@ export class UserStore {
   }
 
   flush() {
-    clearTimeout(this.saveTimer);
-    this.saveTimer = null;
-    if (!this.file || !this.dirty) return;
-    this.dirty = false;
-    try {
-      fs.mkdirSync(path.dirname(this.file), { recursive: true });
-      const tmp = `${this.file}.tmp`;
-      fs.writeFileSync(tmp, JSON.stringify({ users: [...this.byId.values()] }));
-      fs.renameSync(tmp, this.file);
-    } catch (err) {
-      this.#warn(err);
-    }
+    this.storage?.flush?.();
   }
 
   #create(fields) {
@@ -199,7 +186,7 @@ export class UserStore {
       ...fields,
     };
     this.#index(user);
-    this.#save();
+    this.#save(user);
     return user;
   }
 
@@ -209,27 +196,8 @@ export class UserStore {
     if (user.googleSub) this.byGoogle.set(user.googleSub, user);
   }
 
-  #load() {
-    if (!this.file) return;
-    try {
-      const data = JSON.parse(fs.readFileSync(this.file, 'utf8'));
-      for (const user of data.users ?? []) if (user?.id) this.#index(user);
-    } catch (err) {
-      if (err.code !== 'ENOENT') this.#warn(err);
-    }
-  }
-
-  #save() {
-    this.dirty = true;
-    if (!this.file || this.saveTimer) return;
-    this.saveTimer = setTimeout(() => this.flush(), 300);
-    this.saveTimer.unref?.();
-  }
-
-  #warn(err) {
-    if (this.warned) return;
-    this.warned = true;
-    this.logger.warn(`[users] storage unavailable (${err.message}); accounts are kept in memory only`);
+  #save(user) {
+    this.storage?.save(user, this.byId);
   }
 }
 

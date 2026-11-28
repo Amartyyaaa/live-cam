@@ -4,7 +4,9 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { GoogleVerifier, readCookie, signSession, verifySession } from '../server/auth.js';
+import { fileUserStorage } from '../server/file-stores.js';
+import { GoogleVerifier } from '../server/google.js';
+import { readCookie, signSession, verifySession } from '../server/session.js';
 import { GUIDELINES_VERSION, UserStore, hashPassword, normalizeEmail, publicUser, verifyPassword } from '../server/users.js';
 
 test('passwords are hashed with scrypt and verified in constant time', async () => {
@@ -98,7 +100,7 @@ test('Google tokens for another app, expired, forged or unverified are refused',
 test('UserStore: sign-up, duplicates, login, Google linking, guidelines, persistence', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'omigo-users-'));
   const file = path.join(dir, 'users.json');
-  const users = new UserStore({ file });
+  const users = new UserStore({ storage: fileUserStorage(file) });
 
   const user = await users.createWithPassword({ name: '  Ana  ', email: ' Ana@Example.COM ', password: 'longenough' });
   assert.equal(user.email, 'ana@example.com');
@@ -133,7 +135,7 @@ test('UserStore: sign-up, duplicates, login, Google linking, guidelines, persist
   assert.equal(users.list(10).some((u) => 'passwordHash' in u), false);
 
   users.flush();
-  const reloaded = new UserStore({ file });
+  const reloaded = new UserStore({ storage: fileUserStorage(file) });
   assert.equal(reloaded.size, 3);
   assert.equal((await reloaded.checkPassword('ben@example.com', 'bens-password'))?.id, ben.id);
   assert.equal(reloaded.upsertGoogle({ sub: 'g-1', email: 'ana@example.com', name: 'A' }).id, user.id);
