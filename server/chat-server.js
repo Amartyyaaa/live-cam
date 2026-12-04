@@ -45,7 +45,11 @@ const noop = () => {};
  *           logger?: Console, now?: () => number }} deps
  */
 export function attachChat(io, { config, ice, moderation, users, ipHashOf, logger = console, now = Date.now }) {
-  const matchmaker = new Matchmaker({ interestWaitMs: config.matching.interestWaitMs, now });
+  const matchmaker = new Matchmaker({
+    interestWaitMs: config.matching.interestWaitMs,
+    rematchAfterMs: config.matching.rematchAfterMs,
+    now,
+  });
   /** @type {Map<string, any>} */
   const sessions = new Map();
   /** @type {Map<string, any>} */
@@ -94,7 +98,8 @@ export function attachChat(io, { config, ice, moderation, users, ipHashOf, logge
       interests: s.prefs.interests,
       lang: s.lang,
       langOnly: s.prefs.langOnly,
-      avoid: s.avoid,
+      avoid: s.avoid, // recent partners (and reported people)
+      block: s.blocked, // reported people: never again
     };
   }
 

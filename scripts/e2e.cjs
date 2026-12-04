@@ -33,6 +33,7 @@ async function main() {
   process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'clock1t-e2e-'));
   process.env.INTEREST_WAIT_MS = '1500';
   process.env.REPORT_THRESHOLD = '1';
+  process.env.REMATCH_AFTER_MS = '60000'; // keep the "not re-matched" check deterministic
   process.env.AUTH_ATTEMPTS_PER_MINUTE = '200'; // every test browser shares 127.0.0.1
   delete process.env.GOOGLE_CLIENT_ID; // email sign-up only (no network access to Google here)
   delete process.env.REQUIRE_SIGN_IN;

@@ -96,6 +96,8 @@ export function loadConfig(env = process.env) {
       interestWaitMs: readInt(env, 'INTEREST_WAIT_MS', 5000, { min: 0, max: 120000 }),
       tickMs: 1000,
       recentPartners: readInt(env, 'RECENT_PARTNERS', 25, { min: 0, max: 500 }),
+      // People who met recently may be matched again once both have waited this long with nobody new around.
+      rematchAfterMs: readInt(env, 'REMATCH_AFTER_MS', 10_000, { min: 0, max: 3_600_000 }),
     },
 
     moderation: {

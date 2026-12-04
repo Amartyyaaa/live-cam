@@ -127,3 +127,42 @@ test('helpers', () => {
   assert.deepEqual(sharedInterests({ interests: [] }, { interests: ['b'] }), []);
   assert.equal(compatible(user({ id: 'z' }), user({ id: 'z' })), false);
 });
+
+test('people who met recently are matched again only after both waited a while', () => {
+  const now = clock();
+  const mm = new Matchmaker({ rematchAfterMs: 10_000, now });
+  const a = user({ id: 'a' });
+  const b = user({ id: 'b' });
+  a.avoid.add('c:b'); // they just chatted
+  b.avoid.add('c:a');
+  assert.equal(mm.enqueue(a), null);
+  assert.equal(mm.enqueue(b), null, 'not straight back together');
+  now.advance(5_000);
+  assert.deepEqual(mm.tick(), [], 'still too early');
+  now.advance(5_000);
+  const [match] = mm.tick();
+  assert.deepEqual([match.a.id, match.b.id], ['a', 'b'], 'nobody new came: they meet again');
+});
+
+test('someone who just pressed Next is not sent back to a recent partner', () => {
+  const now = clock();
+  const mm = new Matchmaker({ rematchAfterMs: 10_000, now });
+  const a = user({ id: 'a2', avoid: new Set(['c:b2']) });
+  mm.enqueue(a);
+  now.advance(20_000); // a has waited long…
+  const b = user({ id: 'b2', avoid: new Set(['c:a2']) });
+  assert.equal(mm.enqueue(b), null); // …but b only just arrived
+  assert.deepEqual(mm.tick(), []);
+  now.advance(10_000);
+  assert.equal(mm.tick().length, 1);
+});
+
+test('reported people are never matched again, however long they wait', () => {
+  const now = clock();
+  const mm = new Matchmaker({ rematchAfterMs: 1_000, now });
+  mm.enqueue(user({ id: 'r1', block: new Set(['c:r2']), avoid: new Set(['c:r2']) }));
+  mm.enqueue(user({ id: 'r2' }));
+  now.advance(60_000);
+  assert.deepEqual(mm.tick(), []);
+  assert.equal(compatible(user({ id: 'x', block: new Set(['c:y']) }), user({ id: 'y' }), { relaxed: true }), false);
+});

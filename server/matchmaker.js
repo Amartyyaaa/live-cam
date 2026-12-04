@@ -2,8 +2,10 @@
 //
 // Rules, in order:
 //   1. Same mode only (video ↔ video, text ↔ text).
-//   2. Never pair two tabs of the same device, people who recently met, or
-//      someone a user reported (the `avoid` sets).
+//   2. Never pair two tabs of the same device or someone a user reported (the
+//      `block` sets). People who recently met (the `avoid` sets) are kept apart
+//      too — unless both have waited `rematchAfterMs` with nobody new around,
+//      so a quiet site (or a test with two phones) never stalls.
 //   3. "Same language only" is honoured in both directions.
 //   4. People with interests first get matched with whoever shares the most
 //      of them. After `interestWaitMs` without luck they become open to a
@@ -21,7 +23,8 @@
  * @property {string[]} interests  normalised tags
  * @property {string|null} lang  e.g. "es"
  * @property {boolean} langOnly  only match people with the same `lang`
- * @property {Set<string>} avoid keys this user must not be matched with
+ * @property {Set<string>} [avoid] keys of recent partners (soft: relaxed after rematchAfterMs)
+ * @property {Set<string>} [block] keys this user must never be matched with (reported)
  */
 
 /** @typedef {Candidate & { joinedAt: number }} Entry */
@@ -32,22 +35,23 @@ export function sharedInterests(a, b) {
   return a.interests.filter((tag) => set.has(tag));
 }
 
-/** @param {Entry} x @param {Entry} y */
-export function compatible(x, y) {
+/** @param {Entry} x @param {Entry} y @param {{ relaxed?: boolean }} [opts]  relaxed = recent partners allowed */
+export function compatible(x, y, { relaxed = false } = {}) {
   if (x.id === y.id) return false;
   if (x.mode !== y.mode) return false;
   if (x.keys[0] && x.keys[0] === y.keys[0]) return false;
-  for (const key of y.keys) if (x.avoid?.has(key)) return false;
-  for (const key of x.keys) if (y.avoid?.has(key)) return false;
+  for (const key of y.keys) if (x.block?.has(key) || (!relaxed && x.avoid?.has(key))) return false;
+  for (const key of x.keys) if (y.block?.has(key) || (!relaxed && y.avoid?.has(key))) return false;
   if (x.langOnly && x.lang !== y.lang) return false;
   if (y.langOnly && y.lang !== x.lang) return false;
   return true;
 }
 
 export class Matchmaker {
-  /** @param {{ interestWaitMs?: number, now?: () => number }} [opts] */
-  constructor({ interestWaitMs = 5000, now = Date.now } = {}) {
+  /** @param {{ interestWaitMs?: number, rematchAfterMs?: number, now?: () => number }} [opts] */
+  constructor({ interestWaitMs = 5000, rematchAfterMs = 10_000, now = Date.now } = {}) {
     this.interestWaitMs = interestWaitMs;
+    this.rematchAfterMs = rematchAfterMs;
     this.now = now;
     /** @type {Map<string, Entry>} insertion order = waiting order */
     this.waiting = new Map();
@@ -101,15 +105,17 @@ export class Matchmaker {
   }
 
   /**
-   * Periodic pass that pairs people whose interest-only window just expired.
+   * Periodic pass: pairs people whose interest-only window just expired, and —
+   * once both have waited `rematchAfterMs` with nobody new around — people who
+   * met recently (never people who reported each other).
    * @returns {Array<{ a: Entry, b: Entry, shared: string[] }>}
    */
   tick() {
     const matches = [];
     for (const entry of [...this.waiting.values()]) {
-      if (!entry.interests.length || !this.waiting.has(entry.id)) continue;
-      if (!this.#openToRandom(entry)) continue;
-      const partner = this.#firstRandom(entry);
+      if (!this.waiting.has(entry.id) || !this.#openToRandom(entry)) continue;
+      let partner = entry.interests.length ? this.#firstRandom(entry) : null;
+      if (!partner && this.#waitedLong(entry)) partner = this.#firstRandom(entry, { relaxed: true });
       if (!partner) continue;
       this.remove(entry.id);
       this.remove(partner.id);
@@ -153,9 +159,16 @@ export class Matchmaker {
     return best;
   }
 
-  #firstRandom(entry) {
+  #waitedLong(entry) {
+    return this.now() - entry.joinedAt >= this.rematchAfterMs;
+  }
+
+  #firstRandom(entry, { relaxed = false } = {}) {
     for (const other of this.waiting.values()) {
-      if (other.id !== entry.id && this.#openToRandom(other) && compatible(entry, other)) return other;
+      if (other.id === entry.id || !this.#openToRandom(other)) continue;
+      // Relaxed matching needs both sides to have waited: whoever just pressed Next isn't sent straight back.
+      if (relaxed && !this.#waitedLong(other)) continue;
+      if (compatible(entry, other, { relaxed })) return other;
     }
     return null;
   }
