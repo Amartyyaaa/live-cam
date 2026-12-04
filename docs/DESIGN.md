@@ -1,12 +1,12 @@
-# Omigo — name & UI design
+# Clock1t — name & UI design
 
 ## 1. Name
 
 Requirements for a worldwide random-chat brand: short (2 syllables), easy to say in any language, no awkward meaning
 in major languages, friendly rather than “sketchy”, and room for a strong visual identity.
 
-**Chosen name: Omigo.** It sounds like *amigo* — “friend” in Spanish and Portuguese, and familiar far beyond — and
-opens with a round “O”, like the two circles of the logo. Three easy syllables in any language.
+**Chosen name: Clock1t** (said “clock it”), with a 1 standing in for the i. Earlier working names were Omigo
+(close to *amigo*, “friend”) and Hiyo.
 
 The original shortlist:
 
@@ -22,7 +22,7 @@ The original shortlist:
 | Strangr | Says exactly what it does; good for search | “Stranger danger” association |
 
 **Before committing:** search trademark databases (e.g. WIPO Global Brand Database, USPTO, EUIPO) and app stores, and
-check domains. Short `.com`s are usually taken — consider `.chat`, `.live`, `.app` or a prefix like `getomigo.com`.
+check domains. Short `.com`s are usually taken — consider `.chat`, `.live`, `.app` or a prefix like `getclock1t.com`.
 The name is one setting (`APP_NAME`), so switching later costs nothing.
 
 ## 2. Brand

@@ -76,7 +76,7 @@ export async function playIntro(canvas, { text, onFormed } = {}) {
 
   // Letter mask: each letter drawn in its own "colour" so we know which letter a pixel belongs to.
   function build(dpr) {
-    const letters = [...String(text || 'OMIGO').toUpperCase()].slice(0, 10);
+    const letters = [...String(text || 'CLOCK1T').toUpperCase()].slice(0, 10);
     const mask = document.createElement('canvas');
     mask.width = Math.ceil(width);
     mask.height = Math.ceil(height);

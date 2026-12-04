@@ -5,7 +5,7 @@
 import { Buffer } from 'node:buffer';
 import crypto from 'node:crypto';
 
-export const SESSION_COOKIE = 'omigo_session';
+export const SESSION_COOKIE = 'clock1t_session';
 
 const b64url = (buf) => Buffer.from(buf).toString('base64url');
 

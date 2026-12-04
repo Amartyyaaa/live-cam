@@ -1,9 +1,9 @@
-# Omigo — say hi to the world 👋
+# Clock1t — say hi to the world 👋
 
 Random 1-on-1 **video and text chat** with strangers from every corner of the planet — in the spirit of Omegle and
 Monkey, rebuilt for a worldwide audience with safety, speed and 12 languages from day one.
 
-> **Name.** The brand is set with one setting, `APP_NAME` (default `Omigo`). See
+> **Name.** The brand is set with one setting, `APP_NAME` (default `Clock1t`). See
 > [docs/DESIGN.md](docs/DESIGN.md) for the naming notes and the full UI design system.
 
 <p align="center">
@@ -146,7 +146,7 @@ Everything is set with environment variables — see [`.env.example`](.env.examp
 
 | Variable | Default | What it does |
 |---|---|---|
-| `APP_NAME` | `Omigo` | Brand name on every page, title and the PWA manifest |
+| `APP_NAME` | `Clock1t` | Brand name on every page, title and the PWA manifest |
 | `PUBLIC_URL` | — | Your site URL (canonical / hreflang / social links, allowed origin) |
 | `CONTACT_EMAIL` | `support@example.com` | Shown on legal pages — **set it** |
 | `REQUIRE_SIGN_IN` | `true` | Sign in + accept the guidelines before chatting (`false` = anonymous, 18+ dialog only) |
@@ -178,7 +178,7 @@ too, not just the page.
      (app name, support email; the default scopes are enough).
   2. **APIs & Services → Credentials → Create credentials → OAuth client ID → Web application.**
   3. Under **Authorized JavaScript origins** add `http://localhost:3000` and `http://localhost` for testing, plus your
-     real site, e.g. `https://omigo.example`.
+     real site, e.g. `https://clock1t.example`.
   4. Set `GOOGLE_CLIENT_ID=<the id>.apps.googleusercontent.com` and restart. The sign-in page then shows the Google
      button, with email under **More sign-in options**.
 
@@ -190,9 +190,9 @@ too, not just the page.
 
 ## Deploying
 
-Three ways to put Omigo online:
+Three ways to put Clock1t online:
 
-1. **Free, always on: Cloudflare Workers** — no credit card, a fixed `https://omigo.<you>.workers.dev` address.
+1. **Free, always on: Cloudflare Workers** — no credit card, a fixed `https://clock1t.<you>.workers.dev` address.
    Sign-in there is Google-only (see below).
 2. **Free, from your own computer** — `share-windows.bat` gives your PC a temporary public link.
 3. **A Node.js host** — a single Node.js process with no database. Anything that runs Node, supports WebSockets
@@ -209,17 +209,17 @@ the settings.
 1. Create a free account at [dash.cloudflare.com/sign-up](https://dash.cloudflare.com/sign-up) (email and password,
    no card) and confirm your email.
 2. Open **Workers & Pages** and pick your free `workers.dev` subdomain when asked.
-3. **Create → Import a repository**: connect GitHub, choose this repository, name the project **`omigo`** (it must
+3. **Create → Import a repository**: connect GitHub, choose this repository, name the project **`clock1t`** (it must
    match `"name"` in `wrangler.jsonc`) and pick the branch to deploy. Keep the suggested deploy command
    `npx wrangler deploy`; there is no separate build command (wrangler runs `scripts/build-worker.mjs` itself).
-4. **Deploy.** After a minute or two the site is live at `https://omigo.<your-subdomain>.workers.dev`. Every push
+4. **Deploy.** After a minute or two the site is live at `https://clock1t.<your-subdomain>.workers.dev`. Every push
    to that branch redeploys it.
 
 Settings live in `wrangler.jsonc` → `"vars"` (they are applied on every deploy, so change them there):
 
 - `GOOGLE_CLIENT_ID` — while it's empty the site runs in **anonymous mode** (the 18+ guidelines dialog, no
   accounts). Create a client ID as described in [Accounts & sign-in](#accounts--sign-in), with
-  `https://omigo.<your-subdomain>.workers.dev` as an authorized JavaScript origin, and paste it here to require
+  `https://clock1t.<your-subdomain>.workers.dev` as an authorized JavaScript origin, and paste it here to require
   "Continue with Google" before chatting.
 - `CONTACT_EMAIL` — shown on the Terms and Privacy pages.
 - Email + password sign-up stays off (`ALLOW_EMAIL_SIGNUP: "false"`): the free plan allows about 10 ms of computing
@@ -236,7 +236,7 @@ limit on how many people are online at once. Try it locally with `npm run dev:cl
 
 ### Free: share it from your own computer (Windows)
 
-Double-click **`share-windows.bat`**. It starts Omigo and opens a free Cloudflare
+Double-click **`share-windows.bat`**. It starts Clock1t and opens a free Cloudflare
 [Quick Tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) (no account, money or card
 needed; it installs Cloudflare's `cloudflared` tool with `winget` the first time). After a few seconds it prints a
 public address like `https://some-random-words.trycloudflare.com` — share it, and anyone can use the site, cameras
@@ -256,7 +256,7 @@ Render's free plan can't be used: it sleeps after 15 minutes and can't keep a di
    (Starter is about $7 a month plus $0.25 for the disk — check [render.com/pricing](https://render.com/pricing)).
 2. **New → Blueprint**, pick this repository and the branch that contains `render.yaml`.
 3. Render asks for `CONTACT_EMAIL` (shown on the Terms and Privacy pages). Fill it in and click **Apply**.
-4. After the first build (a few minutes) the site is live at `https://omigo.onrender.com` (or a similar name if
+4. After the first build (a few minutes) the site is live at `https://clock1t.onrender.com` (or a similar name if
    that one is taken), with HTTPS. Every push to the branch redeploys it automatically; with a disk attached the
    site restarts for about a minute during each update.
 
@@ -268,17 +268,17 @@ thousand people online at once; switch the instance type to **Standard** when th
 ### Docker
 
 ```bash
-docker build -t omigo .
+docker build -t clock1t .
 ```
 
 ```bash
-docker run -d -p 3000:3000 -v omigo-data:/data --env-file .env --name omigo omigo
+docker run -d -p 3000:3000 -v clock1t-data:/data --env-file .env --name clock1t clock1t
 ```
 
 ### VPS with automatic HTTPS (Caddy)
 
 ```caddyfile
-omigo.example {
+clock1t.example {
     reverse_proxy 127.0.0.1:3000
 }
 ```
@@ -306,9 +306,9 @@ connect”. Options:
    fingerprint
    use-auth-secret
    static-auth-secret=<same value as TURN_SECRET>
-   realm=turn.omigo.example
-   cert=/etc/letsencrypt/live/turn.omigo.example/fullchain.pem
-   pkey=/etc/letsencrypt/live/turn.omigo.example/privkey.pem
+   realm=turn.clock1t.example
+   cert=/etc/letsencrypt/live/turn.clock1t.example/fullchain.pem
+   pkey=/etc/letsencrypt/live/turn.clock1t.example/privkey.pem
    no-cli
    no-multicast-peers
    denied-peer-ip=10.0.0.0-10.255.255.255
@@ -316,7 +316,7 @@ connect”. Options:
    denied-peer-ip=192.168.0.0-192.168.255.255
    ```
 
-   Then set `TURN_URLS=turn:turn.omigo.example:3478?transport=udp,turn:turn.omigo.example:3478?transport=tcp,turns:turn.omigo.example:5349?transport=tcp` and `TURN_SECRET`.
+   Then set `TURN_URLS=turn:turn.clock1t.example:3478?transport=udp,turn:turn.clock1t.example:3478?transport=tcp,turns:turn.clock1t.example:5349?transport=tcp` and `TURN_SECRET`.
    For global users, run a few TURN servers in different regions.
 2. **Cloudflare Realtime TURN** — anycast across Cloudflare's network; set the two `CLOUDFLARE_TURN_*` variables.
 3. **Any TURN provider** with static credentials (`TURN_USERNAME` / `TURN_CREDENTIAL`).
@@ -327,21 +327,21 @@ Reports are kept in memory and appended to `DATA_DIR/reports.jsonl`; bans are sa
 Set `ADMIN_TOKEN` to enable:
 
 ```bash
-curl -H "Authorization: Bearer $ADMIN_TOKEN" https://omigo.example/api/admin/reports?limit=50
+curl -H "Authorization: Bearer $ADMIN_TOKEN" https://clock1t.example/api/admin/reports?limit=50
 ```
 
 ```bash
-curl -H "Authorization: Bearer $ADMIN_TOKEN" https://omigo.example/api/admin/users?limit=50
+curl -H "Authorization: Bearer $ADMIN_TOKEN" https://clock1t.example/api/admin/users?limit=50
 ```
 
 ```bash
 curl -X POST -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"key":"u:<userId from a report>","hours":720,"reason":"nudity"}' \
-  https://omigo.example/api/admin/bans
+  https://clock1t.example/api/admin/bans
 ```
 
 ```bash
-curl -X DELETE -H "Authorization: Bearer $ADMIN_TOKEN" https://omigo.example/api/admin/bans/u:<userId>
+curl -X DELETE -H "Authorization: Bearer $ADMIN_TOKEN" https://clock1t.example/api/admin/bans/u:<userId>
 ```
 
 Ban keys are `u:<userId>` (an account), `c:<clientId>` (one browser) or `i:<ipHash>` (a network — use sparingly;

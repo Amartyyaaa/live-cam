@@ -1,7 +1,7 @@
 @echo off
-rem Double-click this file to start Omigo on Windows.
+rem Double-click this file to start Clock1t on Windows.
 rem First run installs the dependencies (about a minute), then opens the site.
-title Omigo
+title Clock1t
 cd /d "%~dp0"
 
 where node >nul 2>nul || (
@@ -21,7 +21,7 @@ if not exist node_modules (
 )
 
 echo.
-echo Starting Omigo... your browser opens by itself when it is ready.
+echo Starting Clock1t... your browser opens by itself when it is ready.
 echo Keep this window open while you use the site. Press Ctrl+C to stop.
 echo.
 set OPEN_BROWSER=1

@@ -33,10 +33,10 @@ async function step(name, fn) {
 }
 
 async function startWrangler() {
-  const state = fs.mkdtempSync(path.join(os.tmpdir(), 'omigo-cf-'));
+  const state = fs.mkdtempSync(path.join(os.tmpdir(), 'clock1t-cf-'));
   const [cmd, ...pre] = process.env.WRANGLER ? [process.env.WRANGLER] : ['npx', '--yes', 'wrangler@4'];
   const args = [...pre, 'dev', '--port', String(PORT), '--ip', '127.0.0.1', '--persist-to', state,
-    '--var', 'REPORT_THRESHOLD:1', '--var', 'INTEREST_WAIT_MS:1500', '--var', 'CONTACT_EMAIL:support@omigo.example'];
+    '--var', 'REPORT_THRESHOLD:1', '--var', 'INTEREST_WAIT_MS:1500', '--var', 'CONTACT_EMAIL:support@clock1t.example'];
   const child = spawn(cmd, args, { cwd: ROOT, env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: 'true' }, stdio: ['ignore', 'pipe', 'pipe'] });
   let log = '';
   child.stdout.on('data', (d) => (log += d));

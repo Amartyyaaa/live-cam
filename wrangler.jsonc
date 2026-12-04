@@ -1,8 +1,8 @@
-// Omigo on Cloudflare Workers — free plan, no credit card.
+// Clock1t on Cloudflare Workers — free plan, no credit card.
 // Deploy steps: README.md → "Free hosting on Cloudflare".
 {
   "$schema": "https://unpkg.com/wrangler@4.169.0/config-schema.json",
-  "name": "omigo",
+  "name": "clock1t",
   "main": "worker/index.js",
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
@@ -18,7 +18,7 @@
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Lobby"] }],
 
   "vars": {
-    "APP_NAME": "Omigo",
+    "APP_NAME": "Clock1t",
     // Paste your Google client ID here to require "Continue with Google" before chatting.
     // While it's empty, the site runs in anonymous mode (the 18+ guidelines dialog only).
     "GOOGLE_CLIENT_ID": "",

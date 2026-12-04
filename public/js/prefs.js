@@ -2,7 +2,7 @@
 // blocked cookies), so every access is guarded and the app keeps working
 // with in-memory defaults.
 
-const KEY = 'omigo.prefs.v1';
+const KEY = 'clock1t.prefs.v1';
 let state = {};
 try {
   state = JSON.parse(localStorage.getItem(KEY) || '{}') || {};

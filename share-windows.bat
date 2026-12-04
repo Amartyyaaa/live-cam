@@ -1,8 +1,8 @@
 @echo off
-rem Double-click this file to put Omigo online for free, from this computer.
+rem Double-click this file to put Clock1t online for free, from this computer.
 rem Cloudflare gives it a public https:// link - no account, money or card needed.
 rem The site works while this window is open and the computer stays awake.
-title Omigo - public link
+title Clock1t - public link
 cd /d "%~dp0"
 
 where node >nul 2>nul || (
@@ -41,13 +41,13 @@ rem which tells the server each visitor's real address (for bans) and country (f
 set PORT=3000
 set HOST=127.0.0.1
 set CLIENT_IP_HEADER=cf-connecting-ip
-start "Omigo server" cmd /k npm start
+start "Clock1t server" cmd /k npm start
 
 echo.
 echo Creating your public link. In a few seconds a line like
 echo     https://some-random-words.trycloudflare.com
 echo appears below: that is your site's address. Share it with anyone.
-echo Keep this window AND the "Omigo server" window open - closing them takes the site offline.
+echo Keep this window AND the "Clock1t server" window open - closing them takes the site offline.
 echo The address changes every time you run this file.
 echo.
 "%CF%" tunnel --url http://127.0.0.1:3000

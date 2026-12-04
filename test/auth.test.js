@@ -32,8 +32,8 @@ test('session tokens: valid, tampered, expired, wrong secret', () => {
 });
 
 test('readCookie', () => {
-  assert.equal(readCookie('a=1; omigo_session=abc.def; b=2', 'omigo_session'), 'abc.def');
-  assert.equal(readCookie('a=1', 'omigo_session'), null);
+  assert.equal(readCookie('a=1; clock1t_session=abc.def; b=2', 'clock1t_session'), 'abc.def');
+  assert.equal(readCookie('a=1', 'clock1t_session'), null);
   assert.equal(readCookie(undefined, 'x'), null);
   assert.equal(readCookie('lang=pt%2DBR', 'lang'), 'pt-BR');
 });
@@ -98,7 +98,7 @@ test('Google tokens for another app, expired, forged or unverified are refused',
 });
 
 test('UserStore: sign-up, duplicates, login, Google linking, guidelines, persistence', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'omigo-users-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'clock1t-users-'));
   const file = path.join(dir, 'users.json');
   const users = new UserStore({ storage: fileUserStorage(file) });
 

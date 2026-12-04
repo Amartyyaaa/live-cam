@@ -1,4 +1,4 @@
-// Omigo on Cloudflare Workers (free plan): static files come straight from
+// Clock1t on Cloudflare Workers (free plan): static files come straight from
 // public/ (Workers Static Assets); this Worker renders the pages in every
 // language and hands /ws, /api and /healthz to the Lobby Durable Object.
 //

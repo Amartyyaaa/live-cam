@@ -20,7 +20,7 @@ const mark = (scale) => `
   </g>`;
 
 async function main() {
-  process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'omigo-img-'));
+  process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'clock1t-img-'));
   const { loadConfig } = await import(path.join(ROOT, 'server/config.js'));
   const { createServer } = await import(path.join(ROOT, 'server/app.js'));
   const config = loadConfig();

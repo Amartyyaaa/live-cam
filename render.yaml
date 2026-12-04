@@ -3,7 +3,7 @@
 # See "Deploy on Render" in README.md.
 services:
   - type: web
-    name: omigo
+    name: clock1t
     runtime: node
     # Closest Render region to India. Others: frankfurt, oregon, ohio, virginia (can't be changed later).
     region: singapore
@@ -16,7 +16,7 @@ services:
     autoDeploy: true
     # Accounts (users.json), bans and reports are saved here and survive restarts and updates.
     disk:
-      name: omigo-data
+      name: clock1t-data
       mountPath: /var/data
       sizeGB: 1
     envVars:
