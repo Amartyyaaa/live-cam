@@ -215,6 +215,9 @@ the settings.
 4. **Deploy.** After a minute or two the site is live at `https://clock1t.<your-subdomain>.workers.dev`. Every push
    to that branch redeploys it.
 
+   If the first build fails: Cloudflare builds the `main` branch unless told otherwise, and it needs the project name
+   to match `"name"` in `wrangler.jsonc`. Fix both under your Worker → **Settings** (Build → Branch, and the name).
+
 Settings live in `wrangler.jsonc` → `"vars"` (they are applied on every deploy, so change them there):
 
 - `GOOGLE_CLIENT_ID` — while it's empty the site runs in **anonymous mode** (the 18+ guidelines dialog, no

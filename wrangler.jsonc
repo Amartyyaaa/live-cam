@@ -6,6 +6,9 @@
   "main": "worker/index.js",
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
+  // Serve on https://clock1t.<your-subdomain>.workers.dev; no extra preview address per version.
+  "workers_dev": true,
+  "preview_urls": false,
 
   // Bundles translations and page templates into worker/generated.js before each deploy.
   "build": { "command": "node scripts/build-worker.mjs" },
