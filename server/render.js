@@ -61,7 +61,7 @@ function fill(template, { t, vars = {}, raw = {} }) {
   });
 }
 
-// Cards in the "people" band: illustrated portraits saying hi in their language.
+// Cards in the "people" band: portraits (licensed photos, assets/photos) saying hi in their language.
 const PEOPLE = [
   { img: 1, doodle: 'hi', flag: 'BR', hello: 'Oi!', lang: 'pt' },
   { img: 2, doodle: 'crown', flag: 'JP', hello: 'やあ！', lang: 'ja' },
@@ -69,9 +69,9 @@ const PEOPLE = [
   { img: 4, doodle: 'arrow', flag: 'IN', hello: 'नमस्ते', lang: 'hi' },
   { brand: true },
   { img: 5, doodle: 'sparkle', flag: 'FR', hello: 'Salut\u00a0!', lang: 'fr' },
-  { img: 6, doodle: 'hi', flag: 'EG', hello: 'أهلاً', lang: 'ar' },
-  { img: 7, doodle: 'crown', flag: 'MX', hello: '¡Hola!', lang: 'es' },
-  { img: 8, doodle: 'heart', flag: 'KR', hello: '안녕!', lang: 'ko' },
+  { img: 6, doodle: 'hi', flag: 'RU', hello: 'Привет!', lang: 'ru' },
+  { img: 7, doodle: 'crown', flag: 'EG', hello: 'أهلاً', lang: 'ar' },
+  { img: 8, doodle: 'heart', flag: 'CO', hello: '¡Hola!', lang: 'es' },
 ];
 
 // Hand-drawn style doodles (white strokes) layered on the portraits.
@@ -82,6 +82,61 @@ const DOODLES = {
   arrow: '<svg viewBox="0 0 96 90"><path d="M10 80C30 70 44 48 74 18"/><path d="M58 14l18 2-4 18"/></svg>',
   sparkle: '<svg viewBox="0 0 96 90"><path d="M48 10c3 18 9 24 26 27-17 3-23 9-26 27-3-18-9-24-26-27 17-3 23-9 26-27Z"/><path d="M80 62c1 6 3 8 9 9-6 1-8 3-9 9-1-6-3-8-9-9 6-1 8-3 9-9Z"/></svg>',
 };
+
+// "How it works": each step shows a small piece of the real interface, in the visitor's language.
+// Without sign-in (anonymous mode) there's no sign-in step; the last step is meeting someone instead.
+const STEP_ARROW =
+  '<svg class="step-arrow" viewBox="0 0 120 64" aria-hidden="true"><path d="M6 48C28 14 74 4 106 28"/><path d="M88 16l19 13-21 9"/></svg>';
+
+function stepsHtml(t, { signIn }) {
+  const text = (key) => escapeHtml(plain(t(key)));
+  const icon = (id, cls = '') => `<svg class="icon${cls}" aria-hidden="true"><use href="/icons.svg#i-${id}"/></svg>`;
+  const button = (label, { tone = 'brand', before = '', after = '' } = {}) =>
+    `<span class="mini-btn mini-btn-${tone}">${before}<span>${label}</span>${after}</span>`;
+  const photo = (name) => `<img src="/img/scene/${name}.webp" alt="" width="640" height="480" loading="lazy" decoding="async">`;
+  const scenes = {
+    signin: () =>
+      `<div class="mini mini-auth"><span class="mini-logo">${LOGO_SVG}</span>` +
+      `<b class="mini-title">${text('auth.title')}</b>` +
+      `<span class="mini-note">${icon('lock')}<span>${text('auth.subtitle')}</span></span>` +
+      `${button(text('nav.signIn'), { tone: 'light', before: icon('log-in') })}</div>` +
+      `<span class="sticker-mini sticker-eye">${icon('eye-off')}</span>`,
+    rules: () => {
+      const link = (key) => `<u>${text(key)}</u>`;
+      const terms = interpolate(text('guide.terms'), { terms: link('link.terms'), privacy: link('link.privacy'), guidelines: link('link.guidelines') });
+      return (
+        `<div class="mini mini-rules">` +
+        `<span class="mini-check">${icon('check')}<span>${text('guide.age')}</span></span>` +
+        `<span class="mini-check">${icon('check')}<span>${terms}</span></span>` +
+        `${button(text('guide.agree'))}</div>` +
+        `<span class="sticker-mini sticker-age">18+</span>`
+      );
+    },
+    start: () =>
+      `<div class="mini mini-lobby"><span class="mini-video">${photo('you')}<span class="mini-tag">${text('self.label')}</span></span>` +
+      `<span class="mini-chips">${['music', 'travel', 'food']
+        .map((id, i) => `<span class="mini-chip${i < 2 ? ' is-on' : ''}">${text(`interest.${id}`)}</span>`)
+        .join('')}</span>` +
+      `${button(text('start.video'), { before: icon('video') })}</div>`,
+    meet: () =>
+      `<div class="mini mini-meet"><span class="mini-video">${photo('stranger')}` +
+      `<span class="hello-chip"><span class="flag">${flagEmoji('DE')}</span><span lang="de" dir="ltr">Hallo!</span></span></span>` +
+      `<span class="mini-bubble">${text('quick.hi')}</span>` +
+      `${button(text('btn.next'), { after: icon('arrow-right', ' flip-rtl') })}</div>` +
+      `<span class="sticker-mini sticker-heart">${icon('heart')}</span>`,
+  };
+  const steps = signIn
+    ? [['signin', 'steps.1'], ['rules', 'steps.2'], ['start', 'steps.3']]
+    : [['rules', 'steps.2'], ['start', 'steps.3'], ['meet', 'steps.meet']];
+  return steps
+    .map(
+      ([scene, key], i) =>
+        `<li class="step step-${scene}"><div class="step-scene" aria-hidden="true">${scenes[scene]()}</div>` +
+        `<span class="step-num" aria-hidden="true">${i + 1}</span>` +
+        `<h3>${text(`${key}.title`)}</h3><p>${text(`${key}.text`)}</p>${i < steps.length - 1 ? STEP_ARROW : ''}</li>`,
+    )
+    .join('');
+}
 
 const BAND_FLAGS = [
   'US', 'BR', 'IN', 'ID', 'MX', 'TR', 'EG', 'NG', 'PH', 'FR', 'DE', 'JP', 'KR', 'VN', 'PK', 'ES',
@@ -283,6 +338,7 @@ export class Renderer {
         LANG_LINKS: langLinks,
         INTEREST_CHIPS: interestChips,
         PEOPLE_CARDS: peopleCards,
+        STEPS: stepsHtml(t, { signIn: this.config.auth.required }),
         INTEREST_PILLS: interestPills,
         FLAGS_A: flags(BAND_FLAGS.slice(0, half)),
         FLAGS_B: flags(BAND_FLAGS.slice(half)),

@@ -15,7 +15,7 @@ export const ICONS = [
   'video', 'video-off', 'mic-off', 'message-circle', 'arrow-right', 'arrow-left', 'arrow-up-right', 'x', 'flag',
   'settings', 'send-horizontal', 'switch-camera', 'globe', 'shield-check', 'eye', 'eye-off', 'chevron-down',
   'chevron-left', 'plus', 'user-round', 'circle-alert', 'square', 'refresh-cw', 'ban', 'log-in', 'log-out',
-  'link-2-off', 'heart',
+  'link-2-off', 'heart', 'check', 'lock',
 ];
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));

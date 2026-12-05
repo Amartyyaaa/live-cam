@@ -2,8 +2,8 @@
 // Captures the UI screenshots in docs/screenshots/.
 //
 // Real browsers, real server, real WebRTC — only the cameras are fake: each
-// browser gets an animated illustrated "person" drawn on a <canvas>, so the
-// screenshots show what a conversation looks like without real people.
+// browser's camera shows a licensed stock portrait (assets/photos) on a
+// <canvas>, so the screenshots show what a conversation looks like.
 //
 //   npm run screenshots
 
@@ -15,62 +15,40 @@ const { chromium, devices } = require('playwright');
 const ROOT = path.resolve(__dirname, '..');
 const OUT = path.join(ROOT, 'docs', 'screenshots');
 
-const PEOPLE = {
-  priya: { bg: ['#ffc59e', '#ff7a5c'], shirt: '#2d2a5a', skin: '#c98d66', shade: '#b07652', hair: '#24140c' },
-  lucas: { bg: ['#7c5cff', '#21b6c4'], shirt: '#ffd166', skin: '#8d5a3b', shade: '#754729', hair: '#120c0e' },
-  aiko: { bg: ['#9be7c4', '#3a8dde'], shirt: '#ff5b8a', skin: '#f2cfb3', shade: '#ddb497', hair: '#1c1412' },
+// Real portraits (assets/photos, Pexels License) stand in for each person's camera.
+const PHOTOS = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets', 'photos', 'photos.json'), 'utf8')).photos;
+const PEOPLE = { hanna: 'hanna', lucas: 'lucas', aiko: 'band2' };
+const photoOf = (name) => {
+  const { file, face } = PHOTOS[name];
+  return { src: `data:image/jpeg;base64,${fs.readFileSync(path.join(ROOT, 'assets', 'photos', file)).toString('base64')}`, face };
 };
 
-// Runs inside the page before any app code: replaces the camera with a canvas.
+// Runs inside the page before any app code: replaces the camera with a canvas showing the photo,
+// framed like a webcam (head and shoulders) and gently moving so it looks like live video.
 function fakeCamera({ person, cameras }) {
+  const img = new Image();
+  img.src = person.src;
   const draw = (ctx, w, h, t) => {
-    const g = ctx.createLinearGradient(0, 0, w, h);
-    g.addColorStop(0, person.bg[0]);
-    g.addColorStop(1, person.bg[1]);
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = 'rgba(255,255,255,0.12)';
-    ctx.fillRect(w * 0.64, h * 0.08, w * 0.26, h * 0.4);
-    ctx.fillRect(w * 0.08, h * 0.12, w * 0.14, h * 0.22);
-    for (let i = 0; i < 7; i++) {
-      ctx.beginPath();
-      ctx.arc(((i * 157) % w) + Math.sin(t * 0.6 + i) * 10, (i * 71) % (h * 0.55), 14 + (i % 3) * 12, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(255,255,255,0.09)';
-      ctx.fill();
+    if (!img.complete || !img.naturalWidth) {
+      ctx.fillStyle = '#1d1426';
+      ctx.fillRect(0, 0, w, h);
+      return;
     }
-    const bob = Math.sin(t * 1.4) * 5;
-    const cx = w / 2 + Math.sin(t * 0.6) * 8;
-    ctx.fillStyle = person.shirt;
-    ctx.beginPath();
-    ctx.ellipse(cx, h * 1.04 + bob, w * 0.34, h * 0.4, 0, Math.PI, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = person.shade;
-    ctx.fillRect(cx - w * 0.05, h * 0.5 + bob, w * 0.1, h * 0.17);
-    ctx.fillStyle = person.hair;
-    ctx.beginPath();
-    ctx.ellipse(cx, h * 0.4 + bob, w * 0.135, h * 0.215, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = person.skin;
-    ctx.beginPath();
-    ctx.ellipse(cx, h * 0.43 + bob, w * 0.112, h * 0.185, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = person.hair;
-    ctx.beginPath();
-    ctx.ellipse(cx, h * 0.3 + bob, w * 0.125, h * 0.09, 0, Math.PI, Math.PI * 2);
-    ctx.fill();
-    const blink = t % 4 < 0.15;
-    ctx.fillStyle = '#21140f';
-    for (const dx of [-0.042, 0.042]) {
-      ctx.beginPath();
-      ctx.ellipse(cx + w * dx, h * 0.43 + bob, 6, blink ? 1 : 7, 0, 0, Math.PI * 2);
-      ctx.fill();
+    const iw = img.naturalWidth;
+    const ih = img.naturalHeight;
+    const [fx, fy, fh] = person.face;
+    let ch = Math.min(ih, (fh * ih) / 0.42);
+    let cw = (ch * w) / h;
+    if (cw > iw) {
+      cw = iw;
+      ch = (cw * h) / w;
     }
-    ctx.strokeStyle = '#6e2f25';
-    ctx.lineWidth = 5;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.arc(cx, h * 0.475 + bob, w * 0.04, 0.15 * Math.PI, 0.85 * Math.PI);
-    ctx.stroke();
+    const zoom = 1.02 + Math.sin(t * 0.8) * 0.012; // a little breathing motion
+    const zw = cw / zoom;
+    const zh = ch / zoom;
+    const sx = Math.max(0, Math.min(iw - zw, fx * iw - zw / 2 + Math.sin(t * 0.5) * 4));
+    const sy = Math.max(0, Math.min(ih - zh, fy * ih - zh * 0.42));
+    ctx.drawImage(img, sx, sy, zw, zh, 0, 0, w, h);
   };
 
   const makeStream = () => {
@@ -120,7 +98,7 @@ async function main() {
 
   async function open(name, { device = desktop, person, cameras = 1, timezoneId = 'Europe/Berlin', locale = 'en-US', path: url = '/' } = {}) {
     const context = await browser.newContext({ ...device, timezoneId, locale, colorScheme: 'dark' });
-    if (person) await context.addInitScript(fakeCamera, { person: PEOPLE[person], cameras });
+    if (person) await context.addInitScript(fakeCamera, { person: photoOf(PEOPLE[person]), cameras });
     const page = await context.newPage();
     page.on('pageerror', (err) => console.error(`${name}: ${err.message}`));
     await page.goto(base + url, { waitUntil: 'networkidle' });
@@ -207,32 +185,32 @@ async function main() {
     await solo.click('#stop-btn');
 
     // ------------------------------------------------------------ video chat: desktop ↔ phone
-    const priya = await open('priya', { person: 'priya', timezoneId: 'Asia/Kolkata' });
+    const hanna = await open('hanna', { person: 'hanna', timezoneId: 'Europe/Berlin' });
     const lucas = await open('lucas', { device: phone, person: 'lucas', cameras: 2, timezoneId: 'America/Sao_Paulo' });
-    await enter(priya, { name: 'Priya' });
+    await enter(hanna, { name: 'Hanna' });
     await enter(lucas, { name: 'Lucas' });
     await shot(lucas, 'lobby-mobile.jpg', { settle: 1000 });
-    await start(priya, { interests: ['music', 'travel'] });
-    await state(priya, 'searching');
+    await start(hanna, { interests: ['music', 'travel'] });
+    await state(hanna, 'searching');
     await start(lucas, { interests: ['travel', 'food'] });
-    await Promise.all([state(priya, 'connected'), state(lucas, 'connected')]);
-    await priya.waitForFunction(() => document.getElementById('remote-video').currentTime > 0.5);
+    await Promise.all([state(hanna, 'connected'), state(lucas, 'connected')]);
+    await hanna.waitForFunction(() => document.getElementById('remote-video').currentTime > 0.5);
     await lucas.waitForFunction(() => document.getElementById('remote-video').currentTime > 0.5);
-    await priya.click('.quick-replies [data-quick="quick.hi"]');
+    await hanna.click('.quick-replies [data-quick="quick.hi"]');
     await say(lucas, 'Olá! Greetings from São Paulo 🇧🇷');
-    await say(priya, "Nice! I'm in Mumbai. Have you ever been to India?");
+    await say(hanna, "Nice! I'm in Berlin. Have you ever been to Germany?");
     await say(lucas, 'Not yet, but it is #1 on my travel list ✈️');
     await lucas.fill('#message-input', 'What should I');
     await lucas.dispatchEvent('#message-input', 'input');
-    await shot(priya, 'chat-desktop.jpg', { settle: 900 });
+    await shot(hanna, 'chat-desktop.jpg', { settle: 900 });
     await lucas.fill('#message-input', '');
     await shot(lucas, 'chat-mobile.jpg');
 
-    await priya.click('#report-btn');
-    await priya.waitForSelector('#dlg-report[open]');
-    await priya.check('input[name="reason"][value="spam"]');
-    await shot(priya, 'report-dialog.jpg', { settle: 400 });
-    await priya.click('#dlg-report button[value="cancel"]');
+    await hanna.click('#report-btn');
+    await hanna.waitForSelector('#dlg-report[open]');
+    await hanna.check('input[name="reason"][value="spam"]');
+    await shot(hanna, 'report-dialog.jpg', { settle: 400 });
+    await hanna.click('#dlg-report button[value="cancel"]');
 
     await lucas.click('#settings-btn');
     await lucas.waitForSelector('#dlg-settings[open]');

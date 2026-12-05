@@ -77,10 +77,16 @@ and bubbles pop in. Everything respects `prefers-reduced-motion`.
 
 ### Landing — “Say hi to the world.”
 
-The intro word cloud, then a page with real content: a lemon band of tilted, illustrated people cards saying hello in
-their language (and a brand card), a desktop + phone showcase, **three steps** (sign in → agree to the rules →
-press start), the **safety lab**, interests and flags from around the world, a big “Start a random chat now” card and
-an FAQ.
+The intro word cloud, then a page with real content: a lemon band of tilted photo cards (licensed portraits in a
+duotone print look) saying hello in their language (and a brand card), a desktop + phone showcase of a real
+conversation, **three steps** on a violet band (sign in → agree to the rules → press start; without sign-in: agree →
+press start → meet someone new), the **safety lab**, interests and flags from around the world, a big “Start a random
+chat now” card and an FAQ.
+
+No generic icon-in-a-box cards: each step and each safety feature shows a small copy of the real interface (the
+guidelines checkboxes, the lobby with a camera preview, the report sheet, a blurred video, a refused link) in the
+visitor's language, on sticker-coloured panels with thick outlines, hard shadows, hand-drawn arrows and stickers —
+the same language as the cards band. Highlighted words in headings get the hand-drawn orange swoosh.
 
 <img src="screenshots/intro-words.jpg" alt="Intro: hellos in many languages flying together" width="100%">
 <img src="screenshots/home-desktop.jpg" alt="Landing page after the intro" width="100%">

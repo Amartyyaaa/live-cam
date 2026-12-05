@@ -1,0 +1,16 @@
+{
+  "license": "Pexels License: free to use, including commercially, no attribution required. Don't imply these people endorse the site. https://www.pexels.com/license/",
+  "faceFormat": "face = [centre x, centre y, face height] as fractions of the photo",
+  "photos": {
+    "lucas": { "file": "pexels-2379004.jpg", "source": "https://www.pexels.com/photo/2379004/", "face": [0.52, 0.33, 0.22] },
+    "hanna": { "file": "pexels-3763188.jpg", "source": "https://www.pexels.com/photo/3763188/", "face": [0.55, 0.49, 0.3] },
+    "band1": { "file": "pexels-1222271.jpg", "source": "https://www.pexels.com/photo/1222271/", "face": [0.48, 0.33, 0.4] },
+    "band2": { "file": "pexels-415829.jpg", "source": "https://www.pexels.com/photo/415829/", "face": [0.47, 0.44, 0.37] },
+    "band3": { "file": "pexels-1858175.jpg", "source": "https://www.pexels.com/photo/1858175/", "face": [0.52, 0.37, 0.18] },
+    "band4": { "file": "pexels-1239291.jpg", "source": "https://www.pexels.com/photo/1239291/", "face": [0.47, 0.56, 0.25] },
+    "band5": { "file": "pexels-91227.jpg", "source": "https://www.pexels.com/photo/91227/", "face": [0.55, 0.47, 0.35] },
+    "band6": { "file": "pexels-774909.jpg", "source": "https://www.pexels.com/photo/774909/", "face": [0.47, 0.51, 0.26] },
+    "band7": { "file": "pexels-1681010.jpg", "source": "https://www.pexels.com/photo/1681010/", "face": [0.52, 0.45, 0.26] },
+    "band8": { "file": "pexels-3769021.jpg", "source": "https://www.pexels.com/photo/3769021/", "face": [0.52, 0.42, 0.25] }
+  }
+}

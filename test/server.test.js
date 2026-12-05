@@ -329,6 +329,20 @@ describe('http', () => {
     assert.match(ar, /<html lang="ar" dir="rtl"[ >]/);
   });
 
+  test('"How it works" follows the sign-in setting', async () => {
+    const steps = (html) => [...html.matchAll(/<li class="step step-(\w+)">/g)].map((m) => m[1]);
+    assert.deepEqual(steps(await (await fetch(`${base}/`)).text()), ['signin', 'rules', 'start']);
+    const open = createServer(loadConfig({ REQUIRE_SIGN_IN: 'false' }), { logger: quiet, store: null });
+    const { port } = await open.listen(0, '127.0.0.1');
+    try {
+      const html = await (await fetch(`http://127.0.0.1:${port}/de`)).text();
+      assert.deepEqual(steps(html), ['rules', 'start', 'meet'], 'no sign-in step when nobody signs in');
+      assert.match(html, /Triff jemand Neues/);
+    } finally {
+      await open.close();
+    }
+  });
+
   test('"/" redirects to the browser language unless a language was chosen', async () => {
     const redirect = await fetch(`${base}/`, { headers: { 'accept-language': 'pt-BR,pt;q=0.9' }, redirect: 'manual' });
     assert.equal(redirect.status, 302);

@@ -108,6 +108,9 @@ async function main() {
       assert.equal((await fetch(`${BASE}/does-not-exist`)).status, 404);
       const me = await (await fetch(`${BASE}/api/me`)).json();
       assert.deepEqual([me.required, me.email, me.google], [false, false, null], 'anonymous mode until GOOGLE_CLIENT_ID is set');
+      const home = await (await fetch(`${BASE}/`)).text();
+      const steps = [...home.matchAll(/<li class="step step-(\w+)">/g)].map((m) => m[1]);
+      assert.deepEqual(steps, ['rules', 'start', 'meet'], '"How it works" has no sign-in step in anonymous mode');
     });
 
     await step('Start shows the 18+ guidelines, then the lobby with a camera preview', async () => {

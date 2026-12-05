@@ -109,9 +109,9 @@
         <p class="section-lead">{{t:showcase.text}}</p>
         <div class="devices">
           <figure class="device device-desktop">
-            <div class="device-bar">
-              <span class="brand brand-xs">{{{LOGO}}}<span>{{APP_NAME}}</span></span>
-              <span class="device-dots"><i></i><i></i></span>
+            <div class="device-bar" aria-hidden="true">
+              <span class="device-dots"><i></i><i></i><i></i></span>
+              <span class="device-url"><svg class="icon"><use href="/icons.svg#i-lock"/></svg>{{APP_NAME}}</span>
             </div>
             <img src="/img/showcase-desktop.webp" alt="" width="1280" height="800" loading="lazy" decoding="async">
           </figure>
@@ -123,58 +123,69 @@
       </section>
 
       <!-- How it works -->
-      <section class="section steps">
-        <p class="kicker">{{t:steps.eyebrow}}</p>
-        <h2 class="section-title">{{h:steps.title}}</h2>
-        <ol class="step-list">
-          <li class="step">
-            <span class="step-num">01</span>
-            <span class="step-icon tone-violet"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-log-in"/></svg></span>
-            <h3>{{t:steps.1.title}}</h3>
-            <p>{{t:steps.1.text}}</p>
-          </li>
-          <li class="step">
-            <span class="step-num">02</span>
-            <span class="step-icon tone-mint"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-shield-check"/></svg></span>
-            <h3>{{t:steps.2.title}}</h3>
-            <p>{{t:steps.2.text}}</p>
-          </li>
-          <li class="step">
-            <span class="step-num">03</span>
-            <span class="step-icon tone-orange"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-video"/></svg></span>
-            <h3>{{t:steps.3.title}}</h3>
-            <p>{{t:steps.3.text}}</p>
-          </li>
-        </ol>
+      <section class="steps-band">
+        <div class="section steps">
+          <p class="kicker">{{t:steps.eyebrow}}</p>
+          <h2 class="section-title">{{h:steps.title}}</h2>
+          <ol class="step-list">{{{STEPS}}}</ol>
+        </div>
       </section>
 
       <!-- Safety lab -->
       <section class="section safety">
-        <div class="safety-head">
-          <p class="kicker">{{t:safety.eyebrow}}</p>
-          <h2 class="section-title">{{h:safety.title}}</h2>
-          <p class="section-lead">{{t:safety.text}}</p>
-        </div>
+        <p class="kicker">{{t:safety.eyebrow}}</p>
+        <h2 class="section-title">{{h:safety.title}}</h2>
+        <p class="section-lead">{{t:safety.text}}</p>
         <div class="safety-grid">
-          <article class="safety-card">
-            <span class="tile-icon tone-danger"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-flag"/></svg></span>
-            <h3>{{t:safety.report.title}}</h3>
-            <p>{{t:safety.report.text}}</p>
+          <article class="safety-card safety-report">
+            <div class="safety-copy">
+              <h3>{{t:safety.report.title}}</h3>
+              <p>{{t:safety.report.text}}</p>
+            </div>
+            <div class="safety-scene" aria-hidden="true">
+              <div class="mini mini-report">
+                <b class="mini-title">{{t:report.title}}</b>
+                <span class="mini-reason"><i></i>{{t:report.reason.nudity}}</span>
+                <span class="mini-reason is-on"><i></i>{{t:report.reason.spam}}</span>
+                <span class="mini-reason"><i></i>{{t:report.reason.harassment}}</span>
+                <span class="mini-btn mini-btn-danger"><svg class="icon"><use href="/icons.svg#i-flag"/></svg><span>{{t:report.submit}}</span></span>
+              </div>
+            </div>
           </article>
-          <article class="safety-card">
-            <span class="tile-icon tone-violet"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-eye-off"/></svg></span>
-            <h3>{{t:safety.blur.title}}</h3>
-            <p>{{t:safety.blur.text}}</p>
+          <article class="safety-card safety-blur">
+            <div class="safety-scene" aria-hidden="true">
+              <span class="mini-video">
+                <img src="/img/scene/blurred.webp" alt="" width="640" height="480" loading="lazy" decoding="async">
+                <span class="mini-reveal"><svg class="icon"><use href="/icons.svg#i-eye"/></svg><span>{{t:btn.reveal}}</span></span>
+              </span>
+            </div>
+            <div class="safety-copy">
+              <h3>{{t:safety.blur.title}}</h3>
+              <p>{{t:safety.blur.text}}</p>
+            </div>
           </article>
-          <article class="safety-card">
-            <span class="tile-icon tone-orange"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-ban"/></svg></span>
-            <h3>{{t:safety.bans.title}}</h3>
-            <p>{{t:safety.bans.text}}</p>
+          <article class="safety-card safety-bans">
+            <div class="safety-scene" aria-hidden="true">
+              <span class="flag-stack"><i><svg class="icon"><use href="/icons.svg#i-flag"/></svg></i><i><svg class="icon"><use href="/icons.svg#i-flag"/></svg></i><i><svg class="icon"><use href="/icons.svg#i-flag"/></svg></i></span>
+              <div class="mini mini-banned"><svg class="icon"><use href="/icons.svg#i-ban"/></svg><b>{{t:error.banned.title}}</b></div>
+            </div>
+            <div class="safety-copy">
+              <h3>{{t:safety.bans.title}}</h3>
+              <p>{{t:safety.bans.text}}</p>
+            </div>
           </article>
-          <article class="safety-card">
-            <span class="tile-icon tone-mint"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-link-2-off"/></svg></span>
-            <h3>{{t:safety.spam.title}}</h3>
-            <p>{{t:safety.spam.text}}</p>
+          <article class="safety-card safety-links">
+            <div class="safety-copy">
+              <h3>{{t:safety.spam.title}}</h3>
+              <p>{{t:safety.spam.text}}</p>
+            </div>
+            <div class="safety-scene" aria-hidden="true">
+              <div class="mini mini-chat">
+                <span class="mini-msg mini-msg-them">{{t:quick.from}}</span>
+                <span class="mini-msg mini-msg-me is-failed" dir="ltr">win-free-coins.example</span>
+                <span class="mini-toast"><svg class="icon"><use href="/icons.svg#i-link-2-off"/></svg><span>{{t:chat.linksBlocked}}</span></span>
+              </div>
+            </div>
           </article>
         </div>
       </section>
