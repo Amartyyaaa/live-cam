@@ -201,7 +201,9 @@ too, not just the page.
   4. **App settings → Basic**: add your site to **App domains**, set the **Privacy Policy URL** to
      `https://<your site>/privacy` and **User data deletion → Data deletion instructions URL** to
      `https://<your site>/privacy#delete-account`, pick a category and add an app icon (1024×1024:
-     [`docs/logo/app-icon-1024.png`](docs/logo/app-icon-1024.png)). Copy the **App ID** and the **App Secret**.
+     [`docs/logo/app-icon-1024.png`](docs/logo/app-icon-1024.png)). At the bottom, **Add platform → Website** with
+     `https://<your site>/` as the **Site URL** (this avoids Facebook's "domain isn't included in the app's domains"
+     error). Save, then copy the **App ID** and the **App Secret**.
   5. Set `FACEBOOK_APP_ID` and `FACEBOOK_APP_SECRET` and restart. While the app is in *Development* mode only you
      (and other people with a role on the app) can log in — good for a test. Then switch it to **Live** (Publish)
      so everyone can. Meta may ask for extra checks before that; follow what the dashboard asks for.
