@@ -64,6 +64,7 @@
   --mint-soft: #d7f6e6;
   --danger: #e11d48;
   --danger-soft: #ffe1e7;
+  --danger-ink: #be123c; /* danger-coloured text, readable on the page background */
 
   /* light surfaces */
   --bg: #fff6ee;
@@ -104,6 +105,7 @@
     --sun-soft: rgba(255, 178, 30, 0.16);
     --mint-soft: rgba(18, 183, 106, 0.18);
     --danger-soft: rgba(225, 29, 72, 0.18);
+    --danger-ink: #ff6b88;
     --bg: #120d18;
     --bg-elev: #1d1626;
     --surface: #1b1423;
@@ -128,6 +130,7 @@
   --sun-soft: rgba(255, 178, 30, 0.16);
   --mint-soft: rgba(18, 183, 106, 0.18);
   --danger-soft: rgba(225, 29, 72, 0.18);
+  --danger-ink: #ff6b88;
   --bg: #0b0811;
   --bg-elev: #19121f;
   --surface: #17111e;
@@ -278,18 +281,14 @@ p {
 
 /* ----------------------------------------------------------------- logo -- */
 .logo-mark {
-  height: 1.3em;
+  flex: none;
+  height: 1.35em;
   width: auto;
   overflow: visible;
 }
-.logo-a {
-  fill: var(--brand);
-}
-.logo-b {
-  fill: var(--violet);
-}
-.logo-c {
-  fill: var(--sun);
+.logo-dial,
+.logo-eye {
+  transform-origin: center; /* the middle of the 64×64 viewBox */
 }
 .brand {
   display: inline-flex;
@@ -987,12 +986,14 @@ p {
   text-align: center;
 }
 .brand-card .logo-mark {
-  width: 96px;
-  height: 96px;
-  padding: 22px 12px;
+  width: 112px;
+  height: 112px;
+  padding: 5px;
   border: 3px solid #0b0811;
-  border-radius: 26px;
+  border-radius: 50%;
   background: #fff;
+  box-shadow: 6px 6px 0 #0b0811;
+  transform: rotate(-8deg);
 }
 .brand-card-name {
   font-family: var(--font-display);
@@ -1932,7 +1933,6 @@ p {
   font-weight: 800;
 }
 .account-email {
-  margin-bottom: 8px;
   max-width: 260px;
   overflow: hidden;
   color: var(--ink-3);
@@ -1951,6 +1951,15 @@ p {
   background: transparent;
   font-weight: 700;
   text-align: start;
+}
+.account-email:empty {
+  display: none; /* Facebook accounts have no email */
+}
+.account-item[data-signout] {
+  margin-top: 8px;
+}
+.account-item-danger {
+  color: var(--danger-ink);
 }
 @media (hover: hover) {
   .account-item:hover {
@@ -1984,9 +1993,37 @@ p {
 .auth-sub {
   color: var(--ink-2);
 }
+.auth-social {
+  display: grid;
+  gap: 12px;
+}
 .google-slot {
   display: flex;
   min-height: 44px;
+}
+/* Facebook's own colours and "f", as its brand rules ask for login buttons. */
+.btn-facebook {
+  --btn-bg: #1877f2;
+  --btn-ink: #fff;
+  display: grid;
+  grid-template-columns: 28px 1fr 28px;
+  gap: 8px;
+  width: 100%;
+  max-width: 380px;
+  min-height: 40px; /* the height of Google's button above it */
+  padding: 0 6px;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+@media (hover: hover) {
+  .btn-facebook:hover {
+    --btn-bg: #166fe5;
+  }
+}
+.facebook-logo {
+  width: 28px;
+  height: 28px;
 }
 .link-btn {
   justify-self: center;
@@ -2652,8 +2689,11 @@ body[data-view='chat'] {
   width: 58px;
   height: auto;
 }
-.radar-core .logo-b {
-  animation: seek 1.6s ease-in-out infinite;
+.radar-core .logo-dial {
+  animation: spin 2.4s linear infinite;
+}
+.radar-core .logo-eye {
+  animation: rec 1.2s ease-in-out infinite alternate;
 }
 .radar-flags {
   position: absolute;
@@ -3568,15 +3608,10 @@ body[data-view='chat'] {
     transform: translateX(-3px);
   }
 }
-@keyframes seek {
-  0%,
-  100% {
-    opacity: 0.3;
-    transform: translateX(7px);
-  }
-  50% {
-    opacity: 1;
-    transform: translateX(0);
+@keyframes rec {
+  to {
+    opacity: 0.55;
+    transform: scale(0.8);
   }
 }
 @keyframes radar {

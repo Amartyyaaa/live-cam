@@ -60,6 +60,9 @@ if (!config.ice.turnUrls.length && !config.ice.cloudflareKeyId) {
 if (config.isProduction && config.secretIsEphemeral) {
   console.warn('[config] SERVER_SECRET is not set — IP-based bans will reset on every restart.');
 }
+if (config.auth.facebookIncomplete) {
+  console.warn('[auth] Facebook sign-in needs both FACEBOOK_APP_ID and FACEBOOK_APP_SECRET — it stays off until both are set.');
+}
 if (config.isProduction && config.contactEmail === 'support@example.com') {
   console.warn('[config] CONTACT_EMAIL is not set — your legal pages show support@example.com.');
 }

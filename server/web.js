@@ -55,7 +55,8 @@ export function createWebApp({ config, renderer, publicDir, api, clientKeyOf, ge
     });
     if (!result) return next();
     for (const [name, value] of Object.entries(result.headers || {})) res.append(name, value);
-    res.status(result.status).json(result.body);
+    if (result.body === undefined) res.status(result.status).end(); // a redirect
+    else res.status(result.status).json(result.body);
   });
 
   app.use((req, res, next) => {

@@ -1,6 +1,6 @@
 <!-- TEMPLATE: review with a lawyer (GDPR, UK GDPR, CCPA, LGPD, DPDP Act…) before launch. -->
 <h1>Privacy Policy</h1>
-<p class="doc-updated">Last updated: November 15, 2026</p>
+<p class="doc-updated">Last updated: December 5, 2026</p>
 
 <p>On {{APP_NAME}} the people you meet stay anonymous to each other: they see only a country flag — never your name,
 email or photo. There are no public profiles and no advertising trackers. This policy explains the data we process
@@ -12,7 +12,10 @@ and why.</p>
     address, when you created the account and last signed in, and when you accepted our Community Guidelines. If you
     sign up with email, we store your password only as a salted one-way hash (scrypt) — never the password itself.
     If you choose <em>Continue with Google</em>, Google shares your name, email address, Google account ID and a link
-    to your profile picture with us; your Google account is covered by Google’s own privacy policy.</li>
+    to your profile picture with us; your Google account is covered by Google’s own privacy policy. If you choose
+    <em>Continue with Facebook</em>, Facebook shares only your name and an ID that Facebook makes just for
+    {{APP_NAME}} — not your email address, friends, photos or posts; your Facebook account is covered by Meta’s own
+    privacy policy.</li>
   <li><strong>IP address.</strong> Needed to connect you. We don’t store it in readable form: for moderation we keep
     only a keyed, one-way hash of it.</li>
   <li><strong>Approximate country.</strong> Worked out from your connection (via our network provider) or your device’s
@@ -35,10 +38,12 @@ store or watch your video or audio.</p>
 as with most video-calling apps.</p>
 
 <h2>Cookies</h2>
-<p>We use two cookies: a sign-in cookie that keeps you signed in (for up to 30 days, or until you sign out), and
-<code>lang</code>, set only if you choose a language, to remember your choice. Your browser’s local storage holds your
-preferences and anonymous ID. When the sign-in page offers Google sign-in, your browser loads Google’s sign-in
-script from Google. We don’t use advertising or analytics cookies.</p>
+<p>We use a sign-in cookie that keeps you signed in (for up to 30 days, or until you sign out), and <code>lang</code>,
+set only if you choose a language, to remember your choice. While you sign in with Facebook, a short-lived cookie
+(at most 10 minutes) protects the sign-in from forgery. Your browser’s local storage holds your preferences and
+anonymous ID. When the sign-in page offers Google sign-in, your browser loads Google’s sign-in script from Google;
+<em>Continue with Facebook</em> takes you to Facebook’s own website to sign in, and we don’t load any Facebook scripts.
+We don’t use advertising or analytics cookies.</p>
 
 <h2>Sharing</h2>
 <p>We don’t sell your data. We share information only with providers that run the Service for us (hosting, network,
@@ -46,9 +51,20 @@ relay servers), or when the law requires it — for example, to report child sex
 
 <h2>Your rights</h2>
 <p>Depending on where you live, you may have rights to access, correct or delete personal data, or to object to its
-processing. To get a copy of your data or to delete your account, contact us at
-<a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a> from the email address on the account. Clearing your browser
-data resets your anonymous browser ID and preferences.</p>
+processing. To get a copy of your data, contact us at <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a>.
+Clearing your browser data resets your anonymous browser ID and preferences.</p>
+
+<h2 id="delete-account">Deleting your account</h2>
+<p>You can delete your account yourself at any time: sign in, open the menu behind your initial at the top of the
+page and choose <strong>Delete account</strong>. This erases your account right away — your name, email address,
+sign-in details (including the link to your Google or Facebook account) and when you accepted the guidelines. If your
+account is banned at the moment, you can delete it once the ban ends.</p>
+<p>Can’t sign in any more? Email <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a> and tell us how you signed
+in (Google, Facebook or email, and the name on the account); we’ll delete it within 30 days. Reports about chats you
+took part in, and bans, are kept for as long as described above to keep the Service safe.</p>
+<p>To also remove {{APP_NAME}} from your Facebook account, open Facebook’s <em>Settings &amp; privacy → Settings →
+Apps and websites</em> and remove it there. For Google, open your Google Account’s <em>Security → Your connections to
+third-party apps &amp; services</em>.</p>
 
 <h2>Children</h2>
 <p>{{APP_NAME}} is only for adults (18+). We do not knowingly allow children to use it.</p>

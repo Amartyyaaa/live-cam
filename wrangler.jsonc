@@ -22,9 +22,13 @@
 
   "vars": {
     "APP_NAME": "Clock1t",
-    // Paste your Google client ID here to require "Continue with Google" before chatting.
-    // While it's empty, the site runs in anonymous mode (the 18+ guidelines dialog only).
+    // Sign-in buttons. Each one appears once it is set up; with at least one, people must sign in
+    // before chatting. While both are off, the site runs in anonymous mode (the 18+ guidelines dialog only).
+    // "Continue with Google": paste your Google OAuth client ID (README → "Sign in with Google").
     "GOOGLE_CLIENT_ID": "",
+    // "Continue with Facebook": paste your Facebook App ID, and add the App Secret in the Cloudflare
+    // dashboard as a *Secret* named FACEBOOK_APP_SECRET (never here). README → "Sign in with Facebook".
+    "FACEBOOK_APP_ID": "",
     // Email + password sign-up is off here: the free plan gives too little computing time to check
     // passwords safely. Google sign-in verifies the email address anyway.
     "ALLOW_EMAIL_SIGNUP": "false",

@@ -26,6 +26,7 @@ export function sqlUserStorage(sql) {
   return {
     load: () => sql.exec('SELECT data FROM users').toArray().map((row) => JSON.parse(row.data)),
     save: (user) => sql.exec('INSERT OR REPLACE INTO users (id, data) VALUES (?, ?)', user.id, JSON.stringify(user)),
+    remove: (user) => sql.exec('DELETE FROM users WHERE id = ?', user.id),
   };
 }
 

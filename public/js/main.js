@@ -90,7 +90,7 @@ async function begin(mode = 'video') {
     if (config.auth.required) {
       if (!account.user) {
         go('auth');
-        const user = await account.waitForSignIn();
+        const user = await account.waitForSignIn(mode === 'text' ? 'text' : 'video');
         if (!user) return; // they went back
       }
       if (!account.user.guidelinesAccepted) {
@@ -114,12 +114,32 @@ async function begin(mode = 'video') {
 }
 
 for (const button of $$('[data-start]')) button.addEventListener('click', () => begin(button.dataset.start));
-for (const button of $$('[data-signin]')) {
-  button.addEventListener('click', async () => {
-    go('auth');
-    const user = await account.waitForSignIn();
-    if (user && current === 'auth') back('home');
-  });
+async function signIn() {
+  go('auth');
+  const user = await account.waitForSignIn('home');
+  if (user && current === 'auth') back('home');
+}
+for (const button of $$('[data-signin]')) button.addEventListener('click', signIn);
+
+// Back from Facebook's login page (see server/api.js): ?continue=video|text|home, plus ?auth_error=… if it failed.
+// Pick up where the person left off — the lobby, or the sign-in screen with the error.
+{
+  const params = new URLSearchParams(location.search);
+  const next = params.get('continue');
+  const error = params.get('auth_error');
+  const until = Number(params.get('until'));
+  if (next || error) {
+    for (const name of ['continue', 'auth_error', 'until']) params.delete(name);
+    const search = params.toString();
+    history.replaceState({ view: 'home' }, '', location.pathname + (search ? `?${search}` : ''));
+    if (error === 'banned') {
+      showBanned(until);
+    } else {
+      if (error && error !== 'cancelled') account.pendingError = error === 'rate_limited' ? 'rate_limited' : 'facebook';
+      if (next === 'video' || next === 'text') begin(next);
+      else if (error) signIn();
+    }
+  }
 }
 
 // The socket handshake carries the session cookie: reconnect after it changes.

@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { FacebookLogin } from '../server/facebook.js';
 import { fileUserStorage } from '../server/file-stores.js';
 import { GoogleVerifier } from '../server/google.js';
 import { readCookie, signSession, verifySession } from '../server/session.js';
@@ -142,6 +143,78 @@ test('UserStore: sign-up, duplicates, login, Google linking, guidelines, persist
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
+test('UserStore: Facebook accounts and deleting accounts', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'clock1t-users-'));
+  const file = path.join(dir, 'users.json');
+  const users = new UserStore({ storage: fileUserStorage(file) });
+  const ana = await users.createWithPassword({ name: 'Ana', email: 'ana@example.com', password: 'longenough' });
+  users.upsertGoogle({ sub: 'g-1', email: 'gina@example.com', name: 'Gina' });
+
+  const fiona = users.upsertFacebook({ id: '1029384756', name: ' Fiona  F. ' });
+  assert.deepEqual([fiona.name, fiona.email, fiona.provider], ['Fiona F.', null, 'facebook']);
+  assert.equal(users.upsertFacebook({ id: '1029384756', name: 'Renamed' }).id, fiona.id, 'same Facebook ID, same account');
+  assert.notEqual(users.upsertFacebook({ id: '555', name: '' }).name, '', 'a name even when Facebook sends none');
+  assert.throws(() => users.upsertFacebook({ id: 'not-a-number', name: 'X' }), { code: 'facebook' });
+  assert.equal(users.list(10).some((u) => 'facebookId' in u || 'googleSub' in u), false, 'the admin list hides provider IDs');
+
+  // Deleting removes the account everywhere: a later sign-in starts a brand-new account.
+  assert.equal(users.delete(fiona.id), true);
+  assert.equal(users.get(fiona.id), null);
+  assert.equal(users.delete(fiona.id), false);
+  assert.notEqual(users.upsertFacebook({ id: '1029384756', name: 'Fiona' }).id, fiona.id);
+  assert.equal(users.delete(ana.id), true);
+  assert.equal(users.findByEmail('ana@example.com'), null);
+  assert.equal(await users.checkPassword('ana@example.com', 'longenough'), null);
+
+  users.flush();
+  const reloaded = new UserStore({ storage: fileUserStorage(file) });
+  assert.equal(reloaded.size, 3, 'Gina + the two Facebook accounts');
+  assert.equal(reloaded.get(ana.id), null, 'deleted from the file too');
+  assert.equal(reloaded.upsertFacebook({ id: '555', name: 'Again' }).name, users.upsertFacebook({ id: '555' }).name);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('Facebook login: dialog URL, code exchange with the App Secret, profile with appsecret_proof', async () => {
+  const calls = [];
+  const reply = (status, body) => ({ ok: status < 400, status, json: async () => body });
+  let answers = [];
+  const fetchStub = async (url, init = {}) => {
+    calls.push({ url: String(url), init });
+    return answers.shift();
+  };
+  const fb = new FacebookLogin({ appId: '1234', appSecret: 'shh-secret', version: 'v26.0', fetch: fetchStub });
+  const redirectUri = 'https://clock1t.example/api/auth/facebook/callback';
+
+  const dialog = new URL(fb.dialogUrl({ redirectUri, state: 'st4te' }));
+  assert.equal(`${dialog.origin}${dialog.pathname}`, 'https://www.facebook.com/v26.0/dialog/oauth');
+  assert.deepEqual(Object.fromEntries(dialog.searchParams), {
+    client_id: '1234', redirect_uri: redirectUri, state: 'st4te', response_type: 'code', scope: 'public_profile',
+  });
+
+  answers = [reply(200, { access_token: 'tok-123', token_type: 'bearer' }), reply(200, { id: '998877', name: 'Fiona' })];
+  assert.deepEqual(await fb.profile({ code: 'the-code', redirectUri }), { id: '998877', name: 'Fiona' });
+  const [exchange, me] = calls;
+  assert.equal(exchange.url, 'https://graph.facebook.com/v26.0/oauth/access_token');
+  assert.equal(exchange.init.method, 'POST');
+  assert.deepEqual(Object.fromEntries(new URLSearchParams(exchange.init.body)), {
+    client_id: '1234', client_secret: 'shh-secret', redirect_uri: redirectUri, code: 'the-code',
+  });
+  const meUrl = new URL(me.url);
+  assert.equal(`${meUrl.origin}${meUrl.pathname}`, 'https://graph.facebook.com/v26.0/me');
+  assert.equal(meUrl.searchParams.get('fields'), 'id,name');
+  assert.equal(meUrl.searchParams.get('access_token'), 'tok-123');
+  assert.equal(meUrl.searchParams.get('appsecret_proof'), crypto.createHmac('sha256', 'shh-secret').update('tok-123').digest('hex'));
+  assert.doesNotMatch(me.url, /shh-secret/, 'the App Secret itself never goes into a URL');
+
+  answers = [reply(400, { error: { message: 'This authorization code has been used.', code: 100 } })];
+  await assert.rejects(fb.profile({ code: 'used', redirectUri }), /authorization code has been used/);
+  answers = [reply(200, { access_token: 't' }), reply(200, { id: 'abc' })];
+  await assert.rejects(fb.profile({ code: 'x', redirectUri }), /no user id/);
+  await assert.rejects(fb.profile({ code: '', redirectUri }), { code: 'facebook' });
+  await assert.rejects(new FacebookLogin({ appId: '1234' }).profile({ code: 'x', redirectUri }), { code: 'facebook_disabled' });
+  assert.equal(new FacebookLogin({ appId: '1234' }).enabled, false, 'needs the App Secret too');
+});
+
 test('normalizeEmail', () => {
   assert.equal(normalizeEmail(' A@B.Co '), 'a@b.co');
   assert.equal(normalizeEmail('no-at-sign'), null);
@@ -155,4 +228,11 @@ test('sign-in is only required when some way to sign in is switched on', async (
   assert.equal(loadConfig({ ALLOW_EMAIL_SIGNUP: 'false' }).auth.required, false, 'no method → anonymous mode');
   assert.equal(loadConfig({ ALLOW_EMAIL_SIGNUP: 'false', GOOGLE_CLIENT_ID: 'x.apps.googleusercontent.com' }).auth.required, true);
   assert.equal(loadConfig({ REQUIRE_SIGN_IN: 'false' }).auth.required, false);
+  const facebook = loadConfig({ ALLOW_EMAIL_SIGNUP: 'false', FACEBOOK_APP_ID: '1234', FACEBOOK_APP_SECRET: 'shh' }).auth;
+  assert.deepEqual([facebook.required, facebook.facebookAppId, facebook.facebookIncomplete], [true, '1234', false]);
+  const half = loadConfig({ ALLOW_EMAIL_SIGNUP: 'false', FACEBOOK_APP_ID: '1234' }).auth;
+  assert.deepEqual([half.required, half.facebookAppId, half.facebookIncomplete], [false, '', true], 'the App ID alone is not enough');
+  assert.equal(loadConfig({}).auth.facebookGraphVersion, 'v26.0');
+  assert.equal(loadConfig({ FACEBOOK_GRAPH_VERSION: 'v27.0' }).auth.facebookGraphVersion, 'v27.0');
+  assert.equal(loadConfig({ FACEBOOK_GRAPH_VERSION: '../evil' }).auth.facebookGraphVersion, 'v26.0');
 });

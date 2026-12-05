@@ -1,14 +1,19 @@
-# Logo concepts (choice pending)
+# Logo
 
-Original logo ideas for Clock1t. The site still uses the two-circles logo until one is chosen.
+The site uses concept **4, the camera dial** (violet ring, twelve ticks with a lemon one at the top, orange
+"recording" dot). It is drawn in code: `LOGO_PATHS` in `server/render.js`. `npm run gen:images` renders the favicon,
+the app icons, the share image and [`app-icon-1024.png`](app-icon-1024.png) (for app dashboards such as Facebook's)
+from it.
+
+The other ideas are kept here in case you want to switch:
 
 - [`logo-ideas.png`](logo-ideas.png): the first four concepts. Their SVG code is in [`concepts.cjs`](concepts.cjs).
-- [`logo-dial-versions.png`](logo-dial-versions.png): more versions of concept 4, the camera dial. Their SVG code
-  is in [`dial-variants.cjs`](dial-variants.cjs):
+- [`logo-dial-versions.png`](logo-dial-versions.png): more versions of concept 4. Their SVG code is in
+  [`dial-variants.cjs`](dial-variants.cjs):
 
 | On the sheet | In `dial-variants.cjs` |
 |---|---|
-| 4 · original violet dial | `original` |
+| 4 · original violet dial (in use) | `original` |
 | 4b · sunset ring | `sunset` |
 | 4c · warm ring | `inverted` |
 | 4d · with a clock hand | `hand` |
@@ -17,5 +22,5 @@ Original logo ideas for Clock1t. The site still uses the two-circles logo until 
 | 4g · dial as the "o" in the name | `original`, placed inside the wordmark |
 | 4h · one-colour | `mono` |
 
-Once a version is picked, it replaces `LOGO_SVG` in `server/render.js` and `public/favicon.svg`, and
-`npm run gen:images` redraws the app icons and the share image. This folder can then be deleted.
+To switch, put the chosen version's shapes into `LOGO_PATHS` (keep the `logo-dial` and `logo-eye` groups, which the
+searching animation turns and pulses) and run `npm run gen:images`.

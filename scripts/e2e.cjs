@@ -11,6 +11,7 @@ const assert = require('node:assert/strict');
 const os = require('node:os');
 const path = require('node:path');
 const fs = require('node:fs');
+const http = require('node:http');
 const { chromium } = require('playwright');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -35,11 +36,39 @@ async function main() {
   process.env.REPORT_THRESHOLD = '1';
   process.env.REMATCH_AFTER_MS = '60000'; // keep the "not re-matched" check deterministic
   process.env.AUTH_ATTEMPTS_PER_MINUTE = '200'; // every test browser shares 127.0.0.1
-  delete process.env.GOOGLE_CLIENT_ID; // email sign-up only (no network access to Google here)
+  delete process.env.GOOGLE_CLIENT_ID; // no network access to Google here
   delete process.env.REQUIRE_SIGN_IN;
+  // Email sign-up, plus Facebook with a stand-in for Facebook's servers (the browser side is faked with page routes).
+  process.env.FACEBOOK_APP_ID = '1234';
+  process.env.FACEBOOK_APP_SECRET = 'e2e-secret';
   const { loadConfig } = await import(path.join(ROOT, 'server/config.js'));
   const { createServer } = await import(path.join(ROOT, 'server/app.js'));
-  const server = createServer(loadConfig(), { logger: { ...console, info() {}, warn() {} } });
+  const { FacebookLogin } = await import(path.join(ROOT, 'server/facebook.js'));
+  const graph = async (url, init = {}) => {
+    const body = String(url).includes('/oauth/access_token')
+      ? new URLSearchParams(init.body).get('code') === 'e2e-code'
+        ? { access_token: 'e2e-token' }
+        : { error: { message: 'Invalid verification code format.' } }
+      : { id: '700100200', name: 'Fiona' };
+    return { ok: !body.error, status: body.error ? 400 : 200, json: async () => body };
+  };
+  // …and for Facebook's login page: a tiny local site that "logs in" (or cancels, or fails) and sends the browser back.
+  let facebookOutcome = { code: 'e2e-code' };
+  const fakeFacebook = http.createServer((req, res) => {
+    const dialog = new URL(req.url, 'http://localhost');
+    const back = new URL(dialog.searchParams.get('redirect_uri'));
+    back.search = new URLSearchParams({ ...facebookOutcome, state: dialog.searchParams.get('state') }).toString();
+    res.writeHead(302, { Location: back.href }).end();
+  });
+  await new Promise((resolve) => fakeFacebook.listen(0, '127.0.0.1', resolve));
+  const fakeFacebookUrl = `http://127.0.0.1:${fakeFacebook.address().port}`;
+  class TestFacebook extends FacebookLogin {
+    dialogUrl(opts) {
+      return super.dialogUrl(opts).replace('https://www.facebook.com', fakeFacebookUrl);
+    }
+  }
+  const facebook = new TestFacebook({ appId: '1234', appSecret: 'e2e-secret', fetch: graph });
+  const server = createServer(loadConfig(), { logger: { ...console, info() {}, warn() {} }, facebook });
   const { port } = await server.listen(0, '127.0.0.1');
   const base = `http://127.0.0.1:${port}`;
 
@@ -130,9 +159,11 @@ async function main() {
       await visible(alice, 'auth');
       assert.equal(await chatState(alice), 'idle');
       assert.equal(await alice.evaluate(() => window.__app.camera.live), false, 'no camera before signing in');
+      assert.equal(await alice.isVisible('#facebook-btn'), true, 'Continue with Facebook is offered');
     });
 
     await step('sign-up form validates and creates the account', async () => {
+      await alice.click('#auth-more'); // with Facebook on, the email form waits behind "More sign-in options"
       await alice.click('#email-auth [data-tab="signup"]');
       await alice.fill('#auth-form [name=name]', 'Alice');
       await alice.fill('#auth-form [name=email]', 'alice@example.com');
@@ -249,6 +280,7 @@ async function main() {
       const fresh = await user('Carol', { timezoneId: 'Africa/Lagos' });
       await fresh.click('#intro [data-start="video"]');
       await visible(fresh, 'auth');
+      await fresh.click('#auth-more');
       await fresh.fill('#auth-form [name=email]', credentials(fresh).email);
       await fresh.fill('#auth-form [name=password]', credentials(fresh).password);
       await fresh.click('#auth-form .auth-submit');
@@ -289,6 +321,7 @@ async function main() {
       assert.equal(await dave.evaluate(() => window.__app.camera.live), false, 'camera released');
       await dave.click('#intro [data-start="video"]');
       await visible(dave, 'auth');
+      await dave.click('#auth-more'); // the email form hides behind "More sign-in options" when Facebook is on
       await dave.click('#email-auth [data-tab="signin"]');
       await dave.fill('#auth-form [name=email]', credentials(dave).email);
       await dave.fill('#auth-form [name=password]', 'wrong-password');
@@ -299,6 +332,40 @@ async function main() {
       await dave.click('#auth-form .auth-submit');
       await visible(dave, 'lobby');
       assert.equal(await dave.isVisible('#dlg-guidelines'), false);
+    });
+
+    await step('Continue with Facebook goes to Facebook and back, then on to the lobby; the account can be deleted', async () => {
+      const fiona = await user('Fiona', { timezoneId: 'Europe/Madrid', locale: 'es-ES' });
+      await fiona.click('#intro [data-start="text"]');
+      await visible(fiona, 'auth');
+      assert.equal(await fiona.isVisible('#email-auth'), false, 'the email form waits behind "More sign-in options"');
+      await fiona.click('#facebook-btn');
+      await fiona.waitForSelector('#dlg-guidelines[open]', { timeout: STEP_TIMEOUT });
+      assert.equal(new URL(fiona.url()).pathname + new URL(fiona.url()).search, '/es', 'back on the Spanish page, URL cleaned up');
+      await acceptGuidelines(fiona);
+      assert.equal(await fiona.getAttribute('#lobby-card', 'data-mode'), 'text', 'carries on in text mode, as chosen');
+
+      await fiona.click('#view-lobby [data-account] .avatar-btn');
+      assert.equal(await fiona.textContent('#view-lobby [data-account] .account-name'), 'Fiona');
+      await fiona.click('#view-lobby [data-account] [data-delete-account]');
+      await fiona.waitForSelector('#dlg-delete[open]');
+      await fiona.click('#dlg-delete button[value="delete"]');
+      await visible(fiona, 'home');
+      await toastSays(fiona, /eliminado/);
+      await fiona.waitForSelector('#view-home [data-signin]:not([hidden])');
+
+      // Cancel on Facebook: back on the sign-in screen, no error. A failed login says so.
+      facebookOutcome = { error: 'access_denied', error_reason: 'user_denied' };
+      await fiona.click('#view-home [data-signin]');
+      await fiona.click('#facebook-btn');
+      await fiona.waitForURL(/\/es$/, { timeout: STEP_TIMEOUT });
+      await visible(fiona, 'auth');
+      assert.equal(await fiona.isVisible('#auth-error'), false);
+      facebookOutcome = { code: 'expired-code' };
+      await fiona.click('#facebook-btn');
+      await fiona.waitForSelector('#auth-error:not([hidden])', { timeout: STEP_TIMEOUT });
+      assert.match(await fiona.textContent('#auth-error'), /Facebook/);
+      assert.equal(await fiona.evaluate(() => window.__app.account.user), null);
     });
 
     await step('text-only mode never turns the camera on', async () => {
@@ -344,6 +411,7 @@ async function main() {
   } finally {
     await browser.close();
     await server.close();
+    fakeFacebook.close();
   }
 }
 

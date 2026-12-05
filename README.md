@@ -19,7 +19,7 @@ Monkey, rebuilt for a worldwide audience with safety, speed and 12 languages fro
   <img src="docs/screenshots/guidelines-dialog.jpg" alt="Community guidelines to accept once" width="45%">
 </p>
 
-**The journey:** landing page → **Start** → sign in (Google or email) → accept the community guidelines (once) →
+**The journey:** landing page → **Start** → sign in (Google, Facebook or email) → accept the community guidelines (once) →
 lobby with your camera preview → **Start** → meet someone. Nobody is matched until they press Start in the lobby.
 
 ## Features
@@ -27,7 +27,8 @@ lobby with your camera preview → **Start** → meet someone. Nobody is matched
 **Landing & sign-in**
 - ✨ Intro animation: hellos in 30+ languages float in and fly together to spell the brand name (respects reduced motion)
 - 🃏 Rich landing page: photo cards band, desktop + phone showcase, how it works and safety shown with real UI, interests & flags, FAQ
-- 🔐 **Sign in with Google** or **email & password** before chatting — throwaway trolls can't just reload, and bans stick to the account
+- 🔐 **Continue with Google**, **Continue with Facebook** or **email & password** before chatting — throwaway trolls can't just reload, and bans stick to the account
+- 🗑️ People can **delete their account** themselves from the account menu
 - ✅ **Community guidelines** (18+, Terms, Privacy, Guidelines) accepted once per account, versioned so you can ask again after changes
 - 🎛️ **Lobby** like a video call's pre-join screen: camera preview, Video/Text switch, interests, language filter, Start
 
@@ -151,6 +152,7 @@ Everything is set with environment variables — see [`.env.example`](.env.examp
 | `CONTACT_EMAIL` | `support@example.com` | Shown on legal pages — **set it** |
 | `REQUIRE_SIGN_IN` | `true` | Sign in + accept the guidelines before chatting (`false` = anonymous, 18+ dialog only) |
 | `GOOGLE_CLIENT_ID` | — | Turns on **Continue with Google** (see [Accounts & sign-in](#accounts--sign-in)) |
+| `FACEBOOK_APP_ID` + `FACEBOOK_APP_SECRET` | — | Turn on **Continue with Facebook** (both are needed; keep the secret secret) |
 | `ALLOW_EMAIL_SIGNUP` | `true` | Email + password accounts |
 | `SESSION_DAYS` | `30` | How long people stay signed in |
 | `AUTH_ATTEMPTS_PER_MINUTE` | `10` | Sign-in attempts per IP per minute |
@@ -173,19 +175,45 @@ too, not just the page.
 - **Email & password** accounts are stored in `DATA_DIR/users.json` with scrypt-hashed passwords. There is **no email
   verification or password reset yet** (both need an email provider). For a public launch either add them, or set
   `ALLOW_EMAIL_SIGNUP=false` and offer Google sign-in only.
-- **Continue with Google** — create a client ID (free):
-  1. [Google Cloud Console](https://console.cloud.google.com/) → **APIs & Services → OAuth consent screen**: set it up
-     (app name, support email; the default scopes are enough).
-  2. **APIs & Services → Credentials → Create credentials → OAuth client ID → Web application.**
-  3. Under **Authorized JavaScript origins** add `http://localhost:3000` and `http://localhost` for testing, plus your
-     real site, e.g. `https://clock1t.example`.
-  4. Set `GOOGLE_CLIENT_ID=<the id>.apps.googleusercontent.com` and restart. The sign-in page then shows the Google
-     button, with email under **More sign-in options**.
+- **Continue with Google** — create a client ID (free, about 5 minutes):
+  1. Open [Google Cloud Console](https://console.cloud.google.com/), sign in with your Google account and create a
+     project (any name, e.g. Clock1t).
+  2. Open **Google Auth Platform** (search for it at the top, or **APIs & Services → OAuth consent screen**) →
+     **Get started**: app name, your support email, audience **External**, contact email → **Create**.
+     Don't upload a logo — that would need Google's brand verification first.
+  3. **Clients → Create client → Web application.** Under **Authorized JavaScript origins** add your site exactly,
+     e.g. `https://clock1t.<your-subdomain>.workers.dev` (plus `http://localhost:3000` and `http://localhost` for
+     testing) → **Create**, and copy the **Client ID** (`….apps.googleusercontent.com`). It isn't a secret.
+  4. **Audience → Publish app**, so everyone can sign in, not only test users (only the basic profile is asked for,
+     so no review is needed).
+  5. Set `GOOGLE_CLIENT_ID=<the client ID>` and restart. The sign-in page then shows the Google button.
 
   The server checks Google's signature, audience and expiry on every sign-in itself — no client secret or SDK needed.
+- **Continue with Facebook** — create a Facebook app (free, about 10 minutes):
+  1. Go to [developers.facebook.com](https://developers.facebook.com/), log in with Facebook and register as a
+     developer if asked.
+  2. **My Apps → Create app**: name it (e.g. Clock1t), choose the use case **Authenticate and request data from users
+     with Facebook Login**, and skip connecting a business portfolio.
+  3. In the use case's **Facebook Login → Settings**, add
+     `https://<your site>/api/auth/facebook/callback` to **Valid OAuth Redirect URIs** (e.g.
+     `https://clock1t.<your-subdomain>.workers.dev/api/auth/facebook/callback`) and save.
+     Only the default `public_profile` permission is used — no email, friends or photos.
+  4. **App settings → Basic**: add your site to **App domains**, set the **Privacy Policy URL** to
+     `https://<your site>/privacy` and **User data deletion → Data deletion instructions URL** to
+     `https://<your site>/privacy#delete-account`, pick a category and add an app icon (1024×1024:
+     [`docs/logo/app-icon-1024.png`](docs/logo/app-icon-1024.png)). Copy the **App ID** and the **App Secret**.
+  5. Set `FACEBOOK_APP_ID` and `FACEBOOK_APP_SECRET` and restart. While the app is in *Development* mode only you
+     (and other people with a role on the app) can log in — good for a test. Then switch it to **Live** (Publish)
+     so everyone can. Meta may ask for extra checks before that; follow what the dashboard asks for.
+
+  Facebook Login runs entirely on the server (the usual code flow with a random `state`, the App Secret and
+  `appsecret_proof`); no Facebook script is loaded on the page. People who sign in with Facebook have no email on file.
 - **Sessions** are an HttpOnly, SameSite cookie signed with `SERVER_SECRET`, valid for `SESSION_DAYS`.
 - **Guidelines** acceptance is stored per account with a version number (`GUIDELINES_VERSION` in `server/users.js`):
   bump it after changing the rules and everyone is asked again.
+- **Deleting an account**: the account menu (your initial, top corner) → **Delete account** erases it at once
+  (`POST /api/me/delete`) — except while it is banned, so a ban can't be dodged that way. The Privacy page explains
+  this under `#delete-account`, which is also the "data deletion instructions" link Facebook asks for.
 - Strangers only ever see a country flag — never a name, email or photo.
 
 ## Deploying
@@ -193,7 +221,7 @@ too, not just the page.
 Three ways to put Clock1t online:
 
 1. **Free, always on: Cloudflare Workers** — no credit card, a fixed `https://clock1t.<you>.workers.dev` address.
-   Sign-in there is Google-only (see below).
+   Sign-in there is Google and/or Facebook (see below).
 2. **Free, from your own computer** — `share-windows.bat` gives your PC a temporary public link.
 3. **A Node.js host** — a single Node.js process with no database. Anything that runs Node, supports WebSockets
    **and keeps a permanent disk** for `DATA_DIR` works: **Render, Railway, Fly.io, DigitalOcean App Platform, a VPS…**
@@ -220,16 +248,16 @@ the settings.
 
 Settings live in `wrangler.jsonc` → `"vars"` (they are applied on every deploy, so change them there):
 
-- `GOOGLE_CLIENT_ID` — while it's empty the site runs in **anonymous mode** (the 18+ guidelines dialog, no
-  accounts). Create a client ID as described in [Accounts & sign-in](#accounts--sign-in), with
-  `https://clock1t.<your-subdomain>.workers.dev` as an authorized JavaScript origin, and paste it here to require
-  "Continue with Google" before chatting.
+- `GOOGLE_CLIENT_ID` and `FACEBOOK_APP_ID` — while both are empty the site runs in **anonymous mode** (the 18+
+  guidelines dialog, no accounts). Set either one up as described in [Accounts & sign-in](#accounts--sign-in), with
+  `https://clock1t.<your-subdomain>.workers.dev` as your site, and paste the ID here: from then on people sign in
+  before chatting. Facebook also needs its App Secret, as a dashboard *Secret* (below).
 - `CONTACT_EMAIL` — shown on the Terms and Privacy pages.
 - Email + password sign-up stays off (`ALLOW_EMAIL_SIGNUP: "false"`): the free plan allows about 10 ms of computing
   per request, too little to check passwords safely.
 
-Secrets go in the dashboard instead (**your Worker → Settings → Variables and Secrets**, type *Secret*):
-`ADMIN_TOKEN` for the admin API, and optionally `CLOUDFLARE_TURN_KEY_ID` + `CLOUDFLARE_TURN_API_TOKEN` for a TURN
+Secrets go in the dashboard instead (**your Worker → Settings → Variables and Secrets → Add**, type *Secret*; they are
+kept across deploys): `FACEBOOK_APP_SECRET` for Facebook sign-in, `ADMIN_TOKEN` for the admin API, and optionally `CLOUDFLARE_TURN_KEY_ID` + `CLOUDFLARE_TURN_API_TOKEN` for a TURN
 relay. A secret `SERVER_SECRET` is optional (one is generated and stored automatically).
 
 Free-plan limits: 100,000 requests a day (each page view, API call or connection counts, and chat messages count
@@ -264,7 +292,8 @@ Render's free plan can't be used: it sleeps after 15 minutes and can't keep a di
    site restarts for about a minute during each update.
 
 Afterwards, in the service's **Environment** tab: add `GOOGLE_CLIENT_ID` for Google sign-in (and add the site's
-address to the client's *Authorized JavaScript origins*), copy `ADMIN_TOKEN` for the admin API, and — once you use
+address to the client's *Authorized JavaScript origins*) and/or `FACEBOOK_APP_ID` + `FACEBOOK_APP_SECRET` for
+Facebook sign-in (with the site's `/api/auth/facebook/callback` as a redirect URI), copy `ADMIN_TOKEN` for the admin API, and — once you use
 your own domain (**Settings → Custom Domains**) — set `PUBLIC_URL` to it. Starter (0.5 CPU, 512 MB) suits a few
 thousand people online at once; switch the instance type to **Standard** when the site gets busy.
 
@@ -357,7 +386,7 @@ the cost of fighting misuse. Plan for it from day one:
 
 - [ ] **HTTPS** everywhere and a **TURN** server
 - [ ] Set `SERVER_SECRET`, `ADMIN_TOKEN`, `CONTACT_EMAIL`, `PUBLIC_URL`; mount a persistent, backed-up `DATA_DIR`
-- [ ] Set up **Google sign-in**, and add email verification + password reset or turn email sign-up off
+- [ ] Set up **Google and/or Facebook sign-in**, and add email verification + password reset or turn email sign-up off
 - [ ] **Have a lawyer review** the Terms, Privacy Policy and Guidelines (in `server/views/docs/`) for every market you
       target, and translate them. Laws that may apply include the EU Digital Services Act and GDPR, the UK Online Safety Act,
       US federal law requiring providers to report child sexual abuse material to NCMEC, Australia's Online Safety Act,
@@ -388,9 +417,9 @@ Each language is one JSON file in [`locales/`](locales). To add one:
 
 ## Renaming the brand
 
-Set `APP_NAME` — the intro animation spells whatever name you choose. The logo is two overlapping circles (you + a stranger) drawn in code: its colours are the `--brand`,
-`--violet` and `--sun` tokens in `public/css/app.css`; update `public/favicon.svg` and run `npm run gen:images` to rebuild
-the PNG icons and the social-preview image.
+Set `APP_NAME` — the intro animation spells whatever name you choose. The logo (a camera lens in a clock dial) is
+drawn in code: `LOGO_PATHS` in `server/render.js`. After changing it, run `npm run gen:images` to rebuild
+`public/favicon.svg`, the PNG app icons and the social-preview image from it. Other logo ideas are in `docs/logo/`.
 
 ## Testing
 
@@ -437,6 +466,7 @@ server/             shared by both runtimes, except where noted
   users.js          accounts (scrypt passwords, guidelines acceptance)
   session.js        signed session cookies
   google.js         Google ID-token checks (Web Crypto)
+  facebook.js       Facebook Login (server-side code flow)
   pages.js          page routes; render.js does the i18n templating
   headers.js ice.js geo.js sanitize.js rate-limit.js client-ip.js config.js
   views/            HTML templates (+ legal docs)

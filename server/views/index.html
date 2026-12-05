@@ -70,6 +70,9 @@
             <button type="button" class="account-item" data-signout>
               <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-log-out"/></svg><span>{{t:nav.signOut}}</span>
             </button>
+            <button type="button" class="account-item account-item-danger" data-delete-account>
+              <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-trash-2"/></svg><span>{{t:account.delete}}</span>
+            </button>
           </div>
         </div>
       </div>
@@ -248,7 +251,13 @@
         <h1 class="auth-title">{{t:auth.title}}</h1>
         <p class="auth-sub">{{t:auth.subtitle}}</p>
 
-        <div class="google-slot" id="google-slot" hidden></div>
+        <div class="auth-social">
+          <div class="google-slot" id="google-slot" hidden></div>
+          <a class="btn btn-facebook" id="facebook-btn" href="/api/auth/facebook" hidden>
+            <svg class="facebook-logo" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#fff"/><path fill="#1877f2" d="M10.2 24v-8.6H7.4v-3.3h2.8V9.7c0-3.2 1.9-5 4.8-5 1 0 1.8.1 2.2.2v2.9h-1.5c-1.5 0-1.9.7-1.9 1.8v2.5h3.4l-.5 3.3h-2.9V24z"/></svg>
+            <span>{{t:auth.facebook}}</span>
+          </a>
+        </div>
         <p class="auth-error" id="auth-error" role="alert" hidden></p>
         <button type="button" class="link-btn" id="auth-more" hidden>{{t:auth.more}}</button>
 
@@ -310,6 +319,9 @@
             <p class="account-email"></p>
             <button type="button" class="account-item" data-signout>
               <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-log-out"/></svg><span>{{t:nav.signOut}}</span>
+            </button>
+            <button type="button" class="account-item account-item-danger" data-delete-account>
+              <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-trash-2"/></svg><span>{{t:account.delete}}</span>
             </button>
           </div>
         </div>
@@ -602,6 +614,18 @@
       <footer class="sheet-foot sheet-foot-stack">
         <a class="btn btn-secondary" href="/guidelines" target="_blank" rel="noopener">{{t:link.guidelines}}</a>
         <button class="btn btn-ghost" value="home">{{t:btn.home}}</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog class="sheet" id="dlg-delete" aria-labelledby="delete-title">
+    <form method="dialog" class="sheet-body sheet-center">
+      <span class="sheet-icon tone-danger"><svg class="icon" aria-hidden="true"><use href="/icons.svg#i-trash-2"/></svg></span>
+      <h2 id="delete-title">{{t:account.delete.title}}</h2>
+      <p class="sheet-text">{{t:account.delete.text}}</p>
+      <footer class="sheet-foot sheet-foot-stack">
+        <button class="btn btn-danger" value="delete">{{t:account.delete.confirm}}</button>
+        <button class="btn btn-ghost" value="cancel">{{t:btn.cancel}}</button>
       </footer>
     </form>
   </dialog>

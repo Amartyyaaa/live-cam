@@ -8,6 +8,7 @@ import { MAX_BODY, createApi, parseBody } from '../server/api.js';
 import { attachChat } from '../server/chat-server.js';
 import { createIpTools } from '../server/client-ip.js';
 import { loadConfig } from '../server/config.js';
+import { facebookLogin } from '../server/facebook.js';
 import { GoogleVerifier } from '../server/google.js';
 import { IceProvider } from '../server/ice.js';
 import { Moderation } from '../server/moderation.js';
@@ -53,6 +54,7 @@ export class Lobby extends DurableObject {
       users,
       moderation,
       google: new GoogleVerifier({ clientId: config.auth.googleClientId }),
+      facebook: facebookLogin(config),
       kick: (keys, until) => this.chat.kick(keys, until),
       getStats: () => this.chat.stats(),
       logger,
@@ -117,10 +119,11 @@ export class Lobby extends DurableObject {
       clientKey: this.ip.ipHashOf(info),
     });
     if (!result) return json({ error: 'not_found' }, 404);
-    const headers = new Headers({ 'Content-Type': 'application/json; charset=utf-8' });
+    const redirect = result.body === undefined;
+    const headers = new Headers(redirect ? {} : { 'Content-Type': 'application/json; charset=utf-8' });
     for (const [name, value] of Object.entries(result.headers || {})) {
       for (const item of [].concat(value)) headers.append(name, item);
     }
-    return new Response(JSON.stringify(result.body), { status: result.status, headers });
+    return new Response(redirect ? null : JSON.stringify(result.body), { status: result.status, headers });
   }
 }

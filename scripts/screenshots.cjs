@@ -84,8 +84,11 @@ async function main() {
   fs.mkdirSync(OUT, { recursive: true });
   process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'clock1t-shots-'));
   process.env.AUTH_ATTEMPTS_PER_MINUTE = '200';
-  delete process.env.GOOGLE_CLIENT_ID; // the email form photographs the same everywhere
+  delete process.env.GOOGLE_CLIENT_ID; // Google's button needs Google's servers; the email form photographs the same everywhere
   delete process.env.REQUIRE_SIGN_IN;
+  // The Facebook button needs no network to show (nobody presses it here).
+  process.env.FACEBOOK_APP_ID = '1234';
+  process.env.FACEBOOK_APP_SECRET = 'screenshots';
   const { loadConfig } = await import(path.join(ROOT, 'server/config.js'));
   const { createServer } = await import(path.join(ROOT, 'server/app.js'));
   const server = createServer(loadConfig(), { logger: { ...console, info() {}, warn() {} } });
@@ -119,6 +122,7 @@ async function main() {
     await formed(page);
     await page.click(`#intro [data-start="${mode}"]`);
     await page.waitForSelector('#view-auth:not([hidden])');
+    await page.click('#auth-more'); // "More sign-in options" opens the email form under the Facebook button
     await page.click('#email-auth [data-tab="signup"]');
     await page.fill('#auth-form [name=name]', name);
     await page.fill('#auth-form [name=email]', `${name.toLowerCase()}${++accounts}@example.com`);

@@ -7,6 +7,7 @@ import WebSocket from 'ws';
 import { Socket } from '../public/js/net.js';
 import { createServer } from '../server/app.js';
 import { loadConfig } from '../server/config.js';
+import { FacebookLogin } from '../server/facebook.js';
 
 const quiet = { ...console, info() {}, warn() {}, error() {} };
 let server;
@@ -142,6 +143,27 @@ describe('accounts', () => {
     assert.match(out.headers.get('set-cookie'), /Max-Age=0/);
   });
 
+  test('people can delete their account', async () => {
+    const email = `${crypto.randomUUID()}@example.com`;
+    const signup = await fetch(`${base}/api/auth/signup`, {
+      method: 'POST',
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ name: 'Del', email, password: 'password123' }),
+    });
+    const cookie = signup.headers.get('set-cookie').split(';')[0];
+    const unconfirmed = await fetch(`${base}/api/me/delete`, { method: 'POST', headers: { ...JSON_HEADERS, cookie }, body: '{}' });
+    assert.equal(unconfirmed.status, 400);
+    const anonymous = await fetch(`${base}/api/me/delete`, { method: 'POST', headers: JSON_HEADERS, body: '{"confirm":true}' });
+    assert.equal(anonymous.status, 401);
+    const deleted = await fetch(`${base}/api/me/delete`, { method: 'POST', headers: { ...JSON_HEADERS, cookie }, body: '{"confirm":true}' });
+    assert.equal(deleted.status, 200);
+    assert.match(deleted.headers.get('set-cookie'), /clock1t_session=; .*Max-Age=0/);
+    const me = await (await fetch(`${base}/api/me`, { headers: { cookie } })).json();
+    assert.equal(me.user, null, 'the old cookie no longer signs anyone in');
+    const login = await fetch(`${base}/api/auth/login`, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ email, password: 'password123' }) });
+    assert.equal(login.status, 401);
+  });
+
   test('state-changing auth requests from other sites are refused', async () => {
     const res = await fetch(`${base}/api/auth/login`, {
       method: 'POST',
@@ -151,6 +173,134 @@ describe('accounts', () => {
     assert.equal(res.status, 403);
     const form = await fetch(`${base}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: 'x' });
     assert.equal(form.status, 415);
+  });
+});
+
+describe('Facebook sign-in', () => {
+  let fbServer;
+  let fbBase;
+  let profile = { id: '424242', name: 'Fiona' };
+  const graph = [];
+  // Stands in for graph.facebook.com.
+  const fetchStub = async (url, init = {}) => {
+    graph.push({ url: String(url), init });
+    const body = String(url).includes('/oauth/access_token')
+      ? new URLSearchParams(init.body).get('code') === 'good-code'
+        ? { access_token: 'tok' }
+        : { error: { message: 'Invalid verification code format.' } }
+      : profile;
+    return { ok: !body.error, status: body.error ? 400 : 200, json: async () => body };
+  };
+
+  before(async () => {
+    const config = loadConfig({
+      ALLOW_EMAIL_SIGNUP: 'false',
+      FACEBOOK_APP_ID: '1234',
+      FACEBOOK_APP_SECRET: 'shh-secret',
+      ADMIN_TOKEN: 'admin-secret',
+      AUTH_ATTEMPTS_PER_MINUTE: '100000',
+    });
+    const facebook = new FacebookLogin({ appId: '1234', appSecret: 'shh-secret', fetch: fetchStub });
+    fbServer = createServer(config, { logger: quiet, store: null, facebook });
+    const { port } = await fbServer.listen(0, '127.0.0.1');
+    fbBase = `http://127.0.0.1:${port}`;
+  });
+  after(() => fbServer.close());
+
+  const get = (path, headers = {}) => fetch(fbBase + path, { headers, redirect: 'manual' });
+  /** Starts a login like the button does; returns Facebook's state and the cookie this browser got. */
+  async function start(query = '?next=/de&continue=video') {
+    const res = await get(`/api/auth/facebook${query}`);
+    assert.equal(res.status, 302);
+    const dialog = new URL(res.headers.get('location'));
+    const cookie = res.headers.get('set-cookie');
+    return { dialog, cookie, jar: cookie.split(';')[0], state: dialog.searchParams.get('state') };
+  }
+
+  test('the sign-in screen offers Facebook, and sign-in is required', async () => {
+    const me = await (await get('/api/me')).json();
+    assert.deepEqual([me.facebook, me.email, me.required], [true, false, true]);
+    assert.match(await (await get('/')).text(), /"facebook":true/);
+  });
+
+  test('the button sends the browser to Facebook with a state that only this browser holds', async () => {
+    const { dialog, cookie, state } = await start();
+    assert.equal(`${dialog.origin}${dialog.pathname}`, 'https://www.facebook.com/v26.0/dialog/oauth');
+    assert.equal(dialog.searchParams.get('client_id'), '1234');
+    assert.equal(dialog.searchParams.get('redirect_uri'), `${fbBase}/api/auth/facebook/callback`);
+    assert.equal(dialog.searchParams.get('scope'), 'public_profile');
+    assert.ok(state.length >= 32);
+    assert.match(cookie, new RegExp(`^clock1t_fb=${state}\\.video\\./de; Path=/api/auth/facebook; Max-Age=600; HttpOnly; SameSite=Lax`));
+    // Only home pages of this site are valid places to come back to.
+    for (const next of ['https://evil.example', '//evil.example', '/de/../x', '/privacy']) {
+      const other = await start(`?next=${encodeURIComponent(next)}&continue=nonsense`);
+      assert.match(other.cookie, /^clock1t_fb=[\w-]+\.home\.\/;/, next);
+    }
+  });
+
+  test('coming back with the code signs the person in and returns them to where they were', async () => {
+    const { jar, state } = await start();
+    const res = await get(`/api/auth/facebook/callback?code=good-code&state=${state}`, { cookie: jar });
+    assert.equal(res.status, 302);
+    assert.equal(res.headers.get('location'), '/de?continue=video');
+    const cookies = res.headers.getSetCookie();
+    assert.ok(cookies.some((c) => c.startsWith('clock1t_fb=;') && /Max-Age=0/.test(c)), 'the state cookie is cleared');
+    const session = cookies.find((c) => c.startsWith('clock1t_session=')).split(';')[0];
+    const me = await (await get('/api/me', { cookie: session })).json();
+    assert.deepEqual([me.user.name, me.user.email, me.user.provider], ['Fiona', null, 'facebook']);
+    assert.equal(graph.at(-1).url.includes('appsecret_proof='), true);
+
+    // The same Facebook account signs into the same account next time.
+    const again = await start('?next=/&continue=home');
+    const second = await get(`/api/auth/facebook/callback?code=good-code&state=${again.state}`, { cookie: again.jar });
+    assert.equal(second.headers.get('location'), '/?continue=home');
+    const session2 = second.headers.getSetCookie().find((c) => c.startsWith('clock1t_session=')).split(';')[0];
+    assert.equal((await (await get('/api/me', { cookie: session2 })).json()).user.id, me.user.id);
+  });
+
+  test('forged, replayed or cancelled logins never sign anyone in', async () => {
+    const { jar, state } = await start();
+    const outcomes = [
+      [`/api/auth/facebook/callback?code=good-code&state=${state}`, {}, 'facebook'], // no cookie: another browser
+      [`/api/auth/facebook/callback?code=good-code&state=someone-elses-state`, { cookie: jar }, 'facebook'],
+      [`/api/auth/facebook/callback?code=bad-code&state=${state}`, { cookie: jar }, 'facebook'], // Facebook refuses the code
+      [`/api/auth/facebook/callback?error=access_denied&error_reason=user_denied&state=${state}`, { cookie: jar }, 'cancelled'],
+    ];
+    for (const [path, headers, error] of outcomes) {
+      const res = await get(path, headers);
+      assert.equal(res.status, 302, path);
+      assert.equal(res.headers.get('location'), `/${headers.cookie ? 'de' : ''}?continue=${headers.cookie ? 'video' : 'home'}&auth_error=${error}`, path);
+      assert.equal(res.headers.getSetCookie().some((c) => c.startsWith('clock1t_session=')), false, path);
+    }
+  });
+
+  test('banned Facebook accounts are told so instead of being signed in', async () => {
+    profile = { id: '666', name: 'Troll' };
+    const first = await start();
+    const res = await get(`/api/auth/facebook/callback?code=good-code&state=${first.state}`, { cookie: first.jar });
+    const session = res.headers.getSetCookie().find((c) => c.startsWith('clock1t_session=')).split(';')[0];
+    const { user } = await (await get('/api/me', { cookie: session })).json();
+    const ban = await fetch(`${fbBase}/api/admin/bans`, {
+      method: 'POST',
+      headers: { authorization: 'Bearer admin-secret', 'content-type': 'application/json' },
+      body: JSON.stringify({ key: `u:${user.id}`, hours: 1 }),
+    });
+    assert.equal(ban.status, 200);
+    const again = await start();
+    const refused = await get(`/api/auth/facebook/callback?code=good-code&state=${again.state}`, { cookie: again.jar });
+    assert.match(refused.headers.get('location'), /^\/de\?continue=video&auth_error=banned&until=\d+$/);
+    assert.equal(refused.headers.getSetCookie().some((c) => c.startsWith('clock1t_session=')), false);
+    // …and a banned account can't be deleted to get around the ban.
+    const del = await fetch(`${fbBase}/api/me/delete`, { method: 'POST', headers: { ...JSON_HEADERS, cookie: session }, body: '{"confirm":true}' });
+    assert.equal(del.status, 403);
+    profile = { id: '424242', name: 'Fiona' };
+  });
+
+  test('without a Facebook app the button route just goes back', async () => {
+    const res = await fetch(`${base}/api/auth/facebook?next=/es&continue=text`, { redirect: 'manual' });
+    assert.equal(res.status, 302);
+    assert.equal(res.headers.get('location'), '/es?continue=text&auth_error=facebook');
+    assert.equal((await (await fetch(`${base}/api/me`)).json()).facebook, false);
   });
 });
 
@@ -347,6 +497,8 @@ describe('http', () => {
     const redirect = await fetch(`${base}/`, { headers: { 'accept-language': 'pt-BR,pt;q=0.9' }, redirect: 'manual' });
     assert.equal(redirect.status, 302);
     assert.equal(redirect.headers.get('location'), '/pt');
+    const back = await fetch(`${base}/?continue=video`, { headers: { 'accept-language': 'pt-BR' }, redirect: 'manual' });
+    assert.equal(back.headers.get('location'), '/pt?continue=video', 'a sign-in coming back keeps its next step');
     const chosen = await fetch(`${base}/`, { headers: { 'accept-language': 'pt-BR', cookie: 'lang=en' }, redirect: 'manual' });
     assert.equal(chosen.status, 200);
     const english = await fetch(`${base}/`, { headers: { 'accept-language': 'en-GB' }, redirect: 'manual' });

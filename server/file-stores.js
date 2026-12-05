@@ -34,6 +34,12 @@ export function fileUserStorage(file, { logger = console } = {}) {
       warn(err);
     }
   };
+  const schedule = (user, all) => {
+    pending = all;
+    if (timer) return;
+    timer = setTimeout(flush, 300);
+    timer.unref?.();
+  };
   return {
     load() {
       try {
@@ -43,12 +49,8 @@ export function fileUserStorage(file, { logger = console } = {}) {
         return [];
       }
     },
-    save(user, all) {
-      pending = all;
-      if (timer) return;
-      timer = setTimeout(flush, 300);
-      timer.unref?.();
-    },
+    save: schedule,
+    remove: schedule, // the file is rewritten from `all`, which no longer has the account
     flush,
   };
 }

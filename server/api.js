@@ -6,17 +6,27 @@
 //   POST /auth/signup           { name, email, password }
 //   POST /auth/login            { email, password }
 //   POST /auth/google           { credential }   (Google ID token)
+//   GET  /auth/facebook         → Facebook's login dialog → GET /auth/facebook/callback (see facebook.js)
 //   POST /auth/logout
 //   POST /me/guidelines         { age: true, terms: true }
+//   POST /me/delete             { confirm: true }   deletes the account for good
 //   GET  /stats                 { online }
 //   /admin/…                    reports, bans, accounts (Bearer ADMIN_TOKEN)
 
+import crypto from 'node:crypto';
 import { KeyedLimiter } from './rate-limit.js';
-import { clearedSessionCookie, safeEqual, sessionCookie, sessionUserId } from './session.js';
+import { clearedSessionCookie, readCookie, safeEqual, sessionCookie, sessionUserId } from './session.js';
 import { AuthError, publicUser } from './users.js';
 
 export const MAX_BODY = 10 * 1024;
 const NO_STORE = { 'Cache-Control': 'no-store' };
+
+// Facebook login leaves the site and comes back: a short-lived cookie remembers the random `state` sent to
+// Facebook, plus where to return to (a home page like "/" or "/es") and what to do next ("video", "text" or "home").
+const FACEBOOK_COOKIE = 'clock1t_fb';
+const FACEBOOK_PATH = '/api/auth/facebook';
+const NEXT_STEPS = new Set(['video', 'text', 'home']);
+const homePath = (value) => (typeof value === 'string' && /^\/(?:[a-z]{2})?$/.test(value) ? value : '/');
 
 /**
  * @typedef {{ method: string, path: string, query: URLSearchParams, headers: Record<string, string | undefined>,
@@ -26,19 +36,17 @@ const NO_STORE = { 'Cache-Control': 'no-store' };
 
 /**
  * @param {{ config: any, users: import('./users.js').UserStore, moderation: import('./moderation.js').Moderation,
- *           google: import('./google.js').GoogleVerifier, kick: (keys: string[], until: number) => void,
- *           getStats: () => any, logger?: Console }} deps
+ *           google: import('./google.js').GoogleVerifier, facebook?: import('./facebook.js').FacebookLogin,
+ *           kick: (keys: string[], until: number) => void, getStats: () => any, logger?: Console }} deps
  */
-export function createApi({ config, users, moderation, google, kick, getStats, logger = console }) {
+export function createApi({ config, users, moderation, google, facebook = { enabled: false }, kick, getStats, logger = console }) {
   const limiter = new KeyedLimiter({
     capacity: config.auth.attemptsPerMinute,
     refillPerSec: config.auth.attemptsPerMinute / 60,
   });
   const json = (status, body, headers = {}) => ({ status, body, headers });
-  const withSession = (req, user, status = 200) =>
-    json(status, { user: publicUser(user) }, {
-      'Set-Cookie': [sessionCookie(user.id, { secret: config.secret, days: config.auth.sessionDays, secure: req.secure })],
-    });
+  const newSession = (req, user) => sessionCookie(user.id, { secret: config.secret, days: config.auth.sessionDays, secure: req.secure });
+  const withSession = (req, user, status = 200) => json(status, { user: publicUser(user) }, { 'Set-Cookie': [newSession(req, user)] });
   const currentUser = (req) => users.get(sessionUserId(req, config.secret));
   const banned = (user) => {
     const ban = moderation.isBanned({ userId: user.id });
@@ -50,6 +58,49 @@ export function createApi({ config, users, moderation, google, kick, getStats, l
     return json(500, { error: 'generic' });
   };
 
+  // ------------------------------------------------------------ Facebook
+  const redirect = (location, cookies = []) => ({
+    status: 302,
+    body: undefined,
+    headers: { Location: location, ...NO_STORE, ...(cookies.length ? { 'Set-Cookie': cookies } : {}) },
+  });
+  // Must be listed exactly like this in the Facebook app ("Valid OAuth Redirect URIs").
+  const callbackUrl = (req) => `${req.secure ? 'https' : 'http'}://${req.host}${FACEBOOK_PATH}/callback`;
+  const stateCookie = (req, value, maxAge) =>
+    `${FACEBOOK_COOKIE}=${value}; Path=${FACEBOOK_PATH}; Max-Age=${maxAge}; HttpOnly; SameSite=Lax${req.secure ? '; Secure' : ''}`;
+  const backHome = (home, next, params = {}) => `${home}?${new URLSearchParams({ continue: next, ...params })}`;
+
+  function facebookStart(req) {
+    const home = homePath(req.query.get('next'));
+    const next = NEXT_STEPS.has(req.query.get('continue')) ? req.query.get('continue') : 'home';
+    if (!facebook.enabled) return redirect(backHome(home, next, { auth_error: 'facebook' }));
+    if (!limiter.take(req.clientKey)) return redirect(backHome(home, next, { auth_error: 'rate_limited' }));
+    const state = crypto.randomBytes(24).toString('base64url');
+    return redirect(facebook.dialogUrl({ redirectUri: callbackUrl(req), state }), [stateCookie(req, `${state}.${next}.${home}`, 600)]);
+  }
+
+  async function facebookCallback(req) {
+    const [state = '', savedNext, savedHome] = (readCookie(req.headers.cookie, FACEBOOK_COOKIE) || '').split('.');
+    const home = homePath(savedHome);
+    const next = NEXT_STEPS.has(savedNext) ? savedNext : 'home';
+    const cleared = stateCookie(req, '', 0);
+    const fail = (error, params = {}) => redirect(backHome(home, next, { auth_error: error, ...params }), [cleared]);
+    if (req.query.get('error')) return fail('cancelled'); // they pressed "Cancel" on Facebook
+    const given = req.query.get('state') || '';
+    // No cookie (expired, or another browser) or a different state: not a login this browser started.
+    if (!facebook.enabled || !state || !given || !safeEqual(state, given)) return fail('facebook');
+    if (!limiter.take(req.clientKey)) return fail('rate_limited');
+    try {
+      const user = users.upsertFacebook(await facebook.profile({ code: req.query.get('code'), redirectUri: callbackUrl(req) }));
+      const ban = moderation.isBanned({ userId: user.id });
+      if (ban) return fail('banned', { until: String(ban.until) });
+      return redirect(backHome(home, next), [cleared, newSession(req, user)]);
+    } catch (err) {
+      if (!(err instanceof AuthError)) logger.warn(`[auth] Facebook sign-in failed: ${err.message}`);
+      return fail('facebook');
+    }
+  }
+
   async function auth(req) {
     const { method, path } = req;
     if (method === 'GET' && path === '/me') {
@@ -58,6 +109,7 @@ export function createApi({ config, users, moderation, google, kick, getStats, l
         {
           user: publicUser(currentUser(req)),
           google: config.auth.googleClientId || null,
+          facebook: facebook.enabled,
           email: config.auth.allowEmail,
           required: config.auth.required,
         },
@@ -65,6 +117,8 @@ export function createApi({ config, users, moderation, google, kick, getStats, l
       );
     }
     if (method === 'GET' && path === '/stats') return json(200, getStats(), NO_STORE);
+    if (method === 'GET' && path === FACEBOOK_PATH.slice('/api'.length)) return facebookStart(req);
+    if (method === 'GET' && path === `${FACEBOOK_PATH.slice('/api'.length)}/callback`) return facebookCallback(req);
     if (method !== 'POST') return null;
 
     // Same-origin only for anything that changes state (defence in depth on top of SameSite).
@@ -123,6 +177,16 @@ export function createApi({ config, users, moderation, google, kick, getStats, l
         if (!user) return json(401, { error: 'auth_required' });
         if (body.age !== true || body.terms !== true) return json(400, { error: 'required' });
         return json(200, { user: publicUser(users.acceptGuidelines(user.id)) });
+      }
+      case '/me/delete': {
+        const user = currentUser(req);
+        if (!user) return json(401, { error: 'auth_required' });
+        if (body.confirm !== true) return json(400, { error: 'required' });
+        // Not while banned, or deleting the account would end the ban early. They can ask us instead.
+        const ban = banned(user);
+        if (ban) return ban;
+        users.delete(user.id);
+        return json(200, { ok: true }, { 'Set-Cookie': [clearedSessionCookie({ secure: req.secure })] });
       }
       default:
         return null;

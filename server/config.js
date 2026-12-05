@@ -41,6 +41,12 @@ function readTrustProxy(env) {
 
 export function loadConfig(env = process.env) {
   const isProduction = env.NODE_ENV === 'production';
+  const allowEmail = readBool(env, 'ALLOW_EMAIL_SIGNUP', true);
+  const googleClientId = (env.GOOGLE_CLIENT_ID || '').trim();
+  // Facebook needs both: the App ID (public) and the App Secret (keep it secret — a Cloudflare "Secret").
+  const facebookAppId = (env.FACEBOOK_APP_ID || '').trim();
+  const facebookAppSecret = (env.FACEBOOK_APP_SECRET || '').trim();
+  const facebook = Boolean(facebookAppId && facebookAppSecret);
   return {
     isProduction,
     port: readInt(env, 'PORT', 3000, { min: 0, max: 65535 }),
@@ -81,11 +87,16 @@ export function loadConfig(env = process.env) {
     auth: {
       // Users must sign in (and accept the guidelines) before chatting — as long as some way to sign in is
       // switched on. Otherwise the site runs in anonymous mode (18+ guidelines dialog only) instead of locking
-      // everyone out, e.g. on Cloudflare before GOOGLE_CLIENT_ID is set.
-      required: readBool(env, 'REQUIRE_SIGN_IN', true) && (readBool(env, 'ALLOW_EMAIL_SIGNUP', true) || Boolean((env.GOOGLE_CLIENT_ID || '').trim())),
-      // OAuth client ID from Google Cloud Console → enables "Sign in with Google".
-      googleClientId: (env.GOOGLE_CLIENT_ID || '').trim(),
-      allowEmail: readBool(env, 'ALLOW_EMAIL_SIGNUP', true),
+      // everyone out, e.g. on Cloudflare before GOOGLE_CLIENT_ID or the Facebook app is set up.
+      required: readBool(env, 'REQUIRE_SIGN_IN', true) && (allowEmail || Boolean(googleClientId) || facebook),
+      // OAuth client ID from Google Cloud Console → enables "Continue with Google".
+      googleClientId,
+      // A Facebook app (developers.facebook.com) → enables "Continue with Facebook".
+      facebookAppId: facebook ? facebookAppId : '',
+      facebookAppSecret: facebook ? facebookAppSecret : '',
+      facebookIncomplete: Boolean(facebookAppId || facebookAppSecret) && !facebook,
+      facebookGraphVersion: /^v\d{1,3}\.\d$/.test((env.FACEBOOK_GRAPH_VERSION || '').trim()) ? env.FACEBOOK_GRAPH_VERSION.trim() : 'v26.0',
+      allowEmail,
       sessionDays: readInt(env, 'SESSION_DAYS', 30, { min: 1, max: 365 }),
       attemptsPerMinute: readInt(env, 'AUTH_ATTEMPTS_PER_MINUTE', 10, { min: 1, max: 100000 }),
     },

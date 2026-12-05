@@ -31,9 +31,10 @@ The name is one setting (`APP_NAME`), so switching later costs nothing.
 lit up by the warm brand colours, a lemon-yellow cards band and friendly illustrations, so it feels like a party
 rather than the sketchy look of many random-chat sites.
 
-**Logo:** two overlapping circles — *you* (orange) and *a stranger* (violet) — and the golden spark where they meet.
-It is drawn in code (inline SVG), so it recolours for dark mode and animates: in the searching radar the stranger
-circle drifts in and out while we look for someone.
+**Logo:** a camera lens set in a clock dial — a nod to the name — on a violet ring with twelve ticks, the top one
+lemon, and an orange “recording” dot in the middle. It is drawn in code (inline SVG, `LOGO_PATHS` in
+`server/render.js`), so it stays sharp at any size and animates: in the searching radar the dial turns and the dot
+pulses while we look for someone. The favicon and app icons are rendered from the same code (`npm run gen:images`).
 
 ### Colour
 
@@ -41,7 +42,7 @@ circle drifts in and out while we look for someone.
 |---|---|---|
 | `--brand` | `#FF5B2E` | “You”, primary actions (Start, Next, Send), your chat bubbles |
 | `--violet` | `#7C5CFF` | “The stranger”, focus rings, interest tags |
-| `--sun` | `#FFB21E` | The spark — logo centre, highlights |
+| `--sun` | `#FFB21E` | Warm highlights |
 | `--pink` | `#FF2E7A` | Gradient bridge in the headline |
 | `--mint` | `#12B76A` | Live/online, safety |
 | `--danger` | `#E11D48` | Report, mute-off states |

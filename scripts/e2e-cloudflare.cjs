@@ -5,7 +5,7 @@
 // reporting with a ban that survives a reload, text mode.
 //
 //   npm run test:cloudflare        (downloads wrangler with npx the first time)
-// Runs in anonymous mode (no GOOGLE_CLIENT_ID), since Google sign-in needs Google.
+// Runs in anonymous mode (no GOOGLE_CLIENT_ID or Facebook app), since those need Google's and Facebook's servers.
 
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
@@ -107,7 +107,10 @@ async function main() {
       }
       assert.equal((await fetch(`${BASE}/does-not-exist`)).status, 404);
       const me = await (await fetch(`${BASE}/api/me`)).json();
-      assert.deepEqual([me.required, me.email, me.google], [false, false, null], 'anonymous mode until GOOGLE_CLIENT_ID is set');
+      assert.deepEqual([me.required, me.email, me.google, me.facebook], [false, false, null, false], 'anonymous mode until Google or Facebook is set up');
+      const facebook = await fetch(`${BASE}/api/auth/facebook?next=/es&continue=text`, { redirect: 'manual' });
+      assert.deepEqual([facebook.status, facebook.headers.get('location')], [302, '/es?continue=text&auth_error=facebook'],
+        'redirects from the Durable Object reach the browser');
       const home = await (await fetch(`${BASE}/`)).text();
       const steps = [...home.matchAll(/<li class="step step-(\w+)">/g)].map((m) => m[1]);
       assert.deepEqual(steps, ['rules', 'start', 'meet'], '"How it works" has no sign-in step in anonymous mode');

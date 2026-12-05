@@ -23,12 +23,20 @@ export const INTEREST_IDS = [
 ];
 export const DOCS = ['terms', 'privacy', 'guidelines'];
 
-// The logo: two circles — you and a stranger — and the spark where they meet.
-// Inline (not an <img>) so CSS can recolour and animate the parts.
-export const LOGO_SVG =
-  '<svg class="logo-mark" viewBox="0 0 64 40" aria-hidden="true" focusable="false">' +
-  '<circle class="logo-a" cx="22" cy="20" r="18"/><circle class="logo-b" cx="42" cy="20" r="18"/>' +
-  '<path class="logo-c" d="M32 5.03A18 18 0 0 1 32 34.97A18 18 0 0 1 32 5.03Z"/></svg>';
+// The logo: a camera lens set in a clock dial (12 ticks, the top one lemon) with an orange "record" dot.
+// Inline (not an <img>) so CSS can animate the parts: the dial turns in the searching radar.
+// LOGO_PATHS (colours included) is reused by scripts/gen-images.cjs for the favicon and app icons.
+const LOGO_TICKS = Array.from({ length: 11 }, (_, n) => {
+  const a = ((n + 1) * Math.PI) / 6;
+  const at = (r) => `${+(32 + Math.sin(a) * r).toFixed(2)} ${+(32 - Math.cos(a) * r).toFixed(2)}`;
+  return `M${at(22.5)}L${at(26)}`;
+}).join('');
+export const LOGO_PATHS =
+  '<circle cx="32" cy="32" r="28" fill="#7c5cff"/><circle cx="32" cy="32" r="19" fill="#120d1a"/>' +
+  `<g class="logo-dial" fill="none" stroke-linecap="round"><path stroke="#fff" stroke-width="2" d="${LOGO_TICKS}"/>` +
+  '<path stroke="#ffe14d" stroke-width="3.4" d="M32 11V6"/></g>' +
+  '<g class="logo-eye"><circle cx="32" cy="32" r="8" fill="#ff5b2e"/><circle cx="35" cy="28.5" r="2.4" fill="#fff" opacity=".9"/></g>';
+export const LOGO_SVG = `<svg class="logo-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false">${LOGO_PATHS}</svg>`;
 
 const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => HTML_ESCAPES[c]);
@@ -299,6 +307,7 @@ export class Renderer {
       auth: {
         required: this.config.auth.required,
         google: this.config.auth.googleClientId || null,
+        facebook: Boolean(this.config.auth.facebookAppId),
         email: this.config.auth.allowEmail,
       },
     };

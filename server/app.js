@@ -13,6 +13,7 @@ import { attachChat } from './chat-server.js';
 import { createIpTools } from './client-ip.js';
 import { IceProvider } from './ice.js';
 import { FileStore, fileUserStorage } from './file-stores.js';
+import { facebookLogin } from './facebook.js';
 import { GoogleVerifier } from './google.js';
 import { Moderation } from './moderation.js';
 import { RealtimeServer, handshakeFromUrl, originChecker } from './realtime.js';
@@ -49,9 +50,10 @@ function persistentSecret(dataDir, logger) {
 /**
  * @param {ReturnType<import('./config.js').loadConfig>} config
  * @param {{ logger?: Console, store?: FileStore | null, users?: UserStore, ice?: IceProvider,
- *           google?: GoogleVerifier }} [deps]  store: null = keep everything in memory (tests)
+ *           google?: GoogleVerifier, facebook?: import('./facebook.js').FacebookLogin }} [deps]
+ *        store: null = keep everything in memory (tests)
  */
-export function createServer(config, { logger = console, store, users, ice, google } = {}) {
+export function createServer(config, { logger = console, store, users, ice, google, facebook } = {}) {
   const inMemory = store === null;
   if (config.secretIsEphemeral && !inMemory) config.secret = persistentSecret(config.dataDir, logger) ?? config.secret;
 
@@ -77,6 +79,7 @@ export function createServer(config, { logger = console, store, users, ice, goog
     users: userStore,
     moderation,
     google: google ?? new GoogleVerifier({ clientId: config.auth.googleClientId }),
+    facebook: facebook ?? facebookLogin(config),
     kick: (keys, until) => chat.kick(keys, until),
     getStats: () => chat.stats(),
     logger,

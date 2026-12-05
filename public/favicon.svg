@@ -1,6 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="16" fill="#1D1426"/>
-  <circle cx="23" cy="32" r="15" fill="#FF5B2E"/>
-  <circle cx="41" cy="32" r="15" fill="#7C5CFF"/>
-  <path d="M32 20.0A15 15 0 0 1 32 44.0A15 15 0 0 1 32 20.0Z" fill="#FFB21E"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><g transform="translate(32 32) scale(1.12) translate(-32 -32)"><circle cx="32" cy="32" r="28" fill="#7c5cff"/><circle cx="32" cy="32" r="19" fill="#120d1a"/><g class="logo-dial" fill="none" stroke-linecap="round"><path stroke="#fff" stroke-width="2" d="M43.25 12.51L45 9.48M51.49 20.75L54.52 19M54.5 32L58 32M51.49 43.25L54.52 45M43.25 51.49L45 54.52M32 54.5L32 58M20.75 51.49L19 54.52M12.51 43.25L9.48 45M9.5 32L6 32M12.51 20.75L9.48 19M20.75 12.51L19 9.48"/><path stroke="#ffe14d" stroke-width="3.4" d="M32 11V6"/></g><g class="logo-eye"><circle cx="32" cy="32" r="8" fill="#ff5b2e"/><circle cx="35" cy="28.5" r="2.4" fill="#fff" opacity=".9"/></g></g></svg>

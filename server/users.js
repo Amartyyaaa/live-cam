@@ -71,7 +71,8 @@ export class AuthError extends Error {
 }
 
 /**
- * @typedef {{ load(): any[], save(user: any, all: Map<string, any>): void, flush?(): void }} UserStorage
+ * @typedef {{ load(): any[], save(user: any, all: Map<string, any>): void, remove(user: any, all: Map<string, any>): void,
+ *             flush?(): void }} UserStorage
  */
 
 export class UserStore {
@@ -82,6 +83,7 @@ export class UserStore {
     this.byId = new Map();
     this.byEmail = new Map();
     this.byGoogle = new Map();
+    this.byFacebook = new Map();
     for (const user of storage?.load() ?? []) if (user?.id) this.#index(user);
   }
 
@@ -148,6 +150,30 @@ export class UserStore {
     return user;
   }
 
+  /**
+   * Signs in (or creates) the account behind a Facebook login. Only the public profile is asked for — no email —
+   * so a Facebook account is never linked to another account.
+   */
+  upsertFacebook({ id, name }) {
+    if (typeof id !== 'string' || !/^\d{1,32}$/.test(id)) throw new AuthError('facebook');
+    let user = this.byFacebook.get(id);
+    if (!user) user = this.#create({ name: normalizeName(name) || 'Friend', email: null, provider: 'facebook', facebookId: id });
+    this.touch(user.id);
+    return user;
+  }
+
+  /** Deletes the account for good (its owner asked to). */
+  delete(id) {
+    const user = this.get(id);
+    if (!user) return false;
+    this.byId.delete(user.id);
+    if (user.email && this.byEmail.get(user.email) === user) this.byEmail.delete(user.email);
+    if (user.googleSub && this.byGoogle.get(user.googleSub) === user) this.byGoogle.delete(user.googleSub);
+    if (user.facebookId && this.byFacebook.get(user.facebookId) === user) this.byFacebook.delete(user.facebookId);
+    this.storage?.remove(user, this.byId);
+    return true;
+  }
+
   acceptGuidelines(id) {
     const user = this.get(id);
     if (!user) return null;
@@ -169,7 +195,7 @@ export class UserStore {
     return [...this.byId.values()]
       .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
       .slice(0, limit)
-      .map(({ passwordHash, googleSub, ...rest }) => rest);
+      .map(({ passwordHash, googleSub, facebookId, ...rest }) => rest);
   }
 
   flush() {
@@ -194,6 +220,7 @@ export class UserStore {
     this.byId.set(user.id, user);
     if (user.email && !this.byEmail.has(user.email)) this.byEmail.set(user.email, user);
     if (user.googleSub) this.byGoogle.set(user.googleSub, user);
+    if (user.facebookId) this.byFacebook.set(user.facebookId, user);
   }
 
   #save(user) {

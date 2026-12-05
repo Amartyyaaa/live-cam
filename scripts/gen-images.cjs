@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Renders the PNG app icons and the social preview image (og-image.png)
+// Renders the favicon, the PNG app icons and the social preview image (og-image.png)
 // from the real CSS and logo, so they always match the design.
 //
 //   npm run gen:images
@@ -12,17 +12,16 @@ const { chromium } = require('playwright');
 const ROOT = path.resolve(__dirname, '..');
 const PUBLIC = path.join(ROOT, 'public');
 
-const mark = (scale) => `
-  <g transform="translate(32 32) scale(${scale}) translate(-32 -32)">
-    <circle cx="23" cy="32" r="15" fill="#FF5B2E"/>
-    <circle cx="41" cy="32" r="15" fill="#7C5CFF"/>
-    <path d="M32 20A15 15 0 0 1 32 44A15 15 0 0 1 32 20Z" fill="#FFB21E"/>
-  </g>`;
-
 async function main() {
   process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'clock1t-img-'));
   const { loadConfig } = await import(path.join(ROOT, 'server/config.js'));
   const { createServer } = await import(path.join(ROOT, 'server/app.js'));
+  const { LOGO_PATHS } = await import(path.join(ROOT, 'server/render.js'));
+  // The logo from server/render.js, scaled around the centre of its 64×64 box, on the dark app-icon tile or on nothing.
+  const iconSvg = ({ size, tile, scale }) =>
+    `<svg xmlns="http://www.w3.org/2000/svg"${size ? ` width="${size}" height="${size}"` : ''} viewBox="0 0 64 64">` +
+    (tile ? `<rect width="64" height="64" rx="${tile === 'rounded' ? 15 : 0}" fill="#1D1426"/>` : '') +
+    `<g transform="translate(32 32) scale(${scale}) translate(-32 -32)">${LOGO_PATHS}</g></svg>`;
   const config = loadConfig();
   const server = createServer(config, { logger: { ...console, info() {}, warn() {} } });
   const { port } = await server.listen(0, '127.0.0.1');
@@ -32,23 +31,22 @@ async function main() {
   try {
     // ---------------------------------------------------------------- icons
     const page = await browser.newPage();
-    const icon = async (file, size, { rounded, scale }) => {
+    const icon = async (file, size, options, dir = 'public') => {
       await page.setViewportSize({ width: size, height: size });
-      await page.setContent(
-        `<html><body style="margin:0;background:transparent">
-          <svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 64 64">
-            <rect width="64" height="64" rx="${rounded ? 16 : 0}" fill="#1D1426"/>${mark(scale)}
-          </svg></body></html>`,
-      );
-      await page.screenshot({ path: path.join(PUBLIC, file), omitBackground: true });
-      console.log(`  ✓ public/${file}`);
+      await page.setContent(`<html><body style="margin:0;background:transparent">${iconSvg({ size, ...options })}</body></html>`);
+      await page.screenshot({ path: path.join(ROOT, dir, file), omitBackground: true });
+      console.log(`  ✓ ${dir}/${file}`);
     };
+    // Browser tabs: just the dial, as big as it goes. Home screens: the dial on a dark tile.
+    fs.writeFileSync(path.join(PUBLIC, 'favicon.svg'), `${iconSvg({ scale: 1.12 })}\n`);
+    console.log('  ✓ public/favicon.svg');
     fs.mkdirSync(path.join(PUBLIC, 'icons'), { recursive: true });
-    await icon('icons/favicon-32.png', 32, { rounded: true, scale: 1.1 });
-    await icon('icons/icon-192.png', 192, { rounded: true, scale: 1 });
-    await icon('icons/icon-512.png', 512, { rounded: true, scale: 1 });
-    await icon('icons/maskable-512.png', 512, { rounded: false, scale: 0.8 }); // Android safe zone
-    await icon('icons/apple-touch-icon.png', 180, { rounded: false, scale: 0.92 }); // iOS rounds corners itself
+    await icon('icons/favicon-32.png', 32, { scale: 1.12 });
+    await icon('icons/icon-192.png', 192, { tile: 'rounded', scale: 0.92 });
+    await icon('icons/icon-512.png', 512, { tile: 'rounded', scale: 0.92 });
+    await icon('icons/maskable-512.png', 512, { tile: 'square', scale: 0.78 }); // Android safe zone
+    await icon('icons/apple-touch-icon.png', 180, { tile: 'square', scale: 0.86 }); // iOS rounds corners itself
+    await icon('app-icon-1024.png', 1024, { tile: 'square', scale: 0.86 }, 'docs/logo'); // for app dashboards (Facebook…)
 
     // ------------------------------------------------------------- og image
     // The real landing hero (word-cloud intro + headline) without the buttons.

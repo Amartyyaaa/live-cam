@@ -1,8 +1,8 @@
-// Accounts in the browser: the sign-in screen (Google + email), the
-// community-guidelines dialog and the avatar menu.
+// Accounts in the browser: the sign-in screen (Google, Facebook, email), the
+// community-guidelines dialog and the avatar menu (sign out, delete account).
 
 import { config, t } from './i18n.js';
-import { $, $$, openDialog } from './ui.js';
+import { $, $$, openDialog, toast } from './ui.js';
 
 const ERRORS = {
   invalid: 'auth.error.invalid',
@@ -11,6 +11,7 @@ const ERRORS = {
   email: 'auth.error.email',
   name: 'auth.error.name',
   google: 'auth.error.google',
+  facebook: 'auth.error.facebook',
   rate_limited: 'error.rateLimited',
 };
 
@@ -36,6 +37,7 @@ export class Account extends EventTarget {
     this.onBanned = onBanned;
     this.user = null;
     this.waiting = null; // resolver of waitForSignIn()
+    this.pendingError = null; // shown on the sign-in screen next time (after coming back from Facebook)
     this.googleLoading = null;
     this.loaded = this.#load();
     this.#bindMenus();
@@ -64,16 +66,20 @@ export class Account extends EventTarget {
       initial.hidden = Boolean(user.picture);
       initial.textContent = Array.from(user.name || '?')[0].toUpperCase();
       box.querySelector('.account-name').textContent = user.name || '';
-      box.querySelector('.account-email').textContent = user.email || '';
+      box.querySelector('.account-email').textContent = user.email || ''; // empty (and hidden) for Facebook
     }
     this.dispatchEvent(new Event('change'));
   }
 
   // -------------------------------------------------------------- sign in
 
-  /** Called when the sign-in screen is shown; resolves with the user, or null if they leave. */
-  waitForSignIn() {
-    this.#prepareAuthView();
+  /**
+   * Called when the sign-in screen is shown; resolves with the user, or null if they leave.
+   * `next` is what happens after signing in ("video", "text" or "home"): Facebook sign-in leaves the page, and the
+   * page picks up from there when Facebook sends the person back.
+   */
+  waitForSignIn(next = 'home') {
+    this.#prepareAuthView(next);
     return new Promise((resolve) => {
       this.waiting = resolve;
     });
@@ -97,19 +103,21 @@ export class Account extends EventTarget {
     el.hidden = false;
   }
 
-  #prepareAuthView() {
+  #prepareAuthView(next) {
     $('#auth-error').hidden = true;
-    const { google, email } = config.auth;
-    const emailBox = $('#email-auth');
-    const more = $('#auth-more');
-    if (google) {
-      emailBox.hidden = true;
-      more.hidden = !email;
-      this.#renderGoogle();
-    } else {
-      emailBox.hidden = !email;
-      more.hidden = true;
-    }
+    if (this.pendingError) this.#showError(this.pendingError);
+    this.pendingError = null;
+    const { google, facebook, email } = config.auth;
+    const social = Boolean(google || facebook);
+    const facebookButton = $('#facebook-btn');
+    facebookButton.hidden = !facebook;
+    facebookButton.href = `/api/auth/facebook?${new URLSearchParams({ next: config.homeUrl || '/', continue: next })}`;
+    $('#google-slot').hidden = true;
+    $('.auth-social').hidden = !social;
+    // With Google or Facebook on, the email form hides behind "More sign-in options".
+    $('#email-auth').hidden = social || !email;
+    $('#auth-more').hidden = !(social && email);
+    if (google) this.#renderGoogle();
   }
 
   #renderGoogle() {
@@ -147,9 +155,11 @@ export class Account extends EventTarget {
         slot.hidden = false;
       })
       .catch(() => {
-        // Blocked by the network or an extension: fall back to email.
+        // Blocked by the network or an extension: fall back to Facebook and/or email.
         this.googleLoading = null;
         slot.hidden = true;
+        if (config.auth.facebook) return;
+        $('.auth-social').hidden = true;
         $('#auth-more').hidden = true;
         $('#email-auth').hidden = !config.auth.email;
       });
@@ -230,6 +240,22 @@ export class Account extends EventTarget {
 
   // ------------------------------------------------------------- avatar menu
 
+  /** Asks first, then deletes the account for good and signs out. */
+  async deleteAccount() {
+    if ((await openDialog($('#dlg-delete'))) !== 'delete') return;
+    const res = await api('/api/me/delete', { confirm: true });
+    if (res.error === 'banned') return this.onBanned(res.until);
+    if (!res.ok) return toast(t('auth.error.generic'));
+    try {
+      window.google?.accounts?.id?.disableAutoSelect();
+    } catch {
+      /* ignore */
+    }
+    this.#setUser(null);
+    this.dispatchEvent(new Event('signedout'));
+    toast(t('account.deleted'));
+  }
+
   async signOut() {
     await api('/api/auth/logout', {});
     try {
@@ -267,6 +293,10 @@ export class Account extends EventTarget {
       box.querySelector('[data-signout]').addEventListener('click', () => {
         close();
         this.signOut();
+      });
+      box.querySelector('[data-delete-account]').addEventListener('click', () => {
+        close();
+        this.deleteAccount();
       });
     }
   }

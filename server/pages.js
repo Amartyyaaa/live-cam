@@ -34,7 +34,8 @@ export function createPages({ renderer }) {
         const vary = { Vary: 'Accept-Language, Cookie' };
         const saved = readCookie(headers.cookie, 'lang');
         const lang = saved && renderer.has(saved) ? saved : renderer.negotiate(headers['accept-language']);
-        if (lang && lang !== 'en') return redirect(302, `/${lang}`, vary);
+        const search = query?.toString(); // keep e.g. ?continue=video from a Facebook sign-in
+        if (lang && lang !== 'en') return redirect(302, `/${lang}${search ? `?${search}` : ''}`, vary);
         return html(renderer.renderIndex({ lang: 'en', origin }), 200, vary);
       }
       if (route === '/en' || route === '/index.html') return redirect(301, '/');
