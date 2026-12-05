@@ -2,7 +2,8 @@
 // End-to-end test: real Chromium browsers with fake cameras go through the
 // whole journey against the real server — intro, sign up, community
 // guidelines, lobby, matching, WebRTC video, chat, link blocking, skipping,
-// reporting, sign out / sign in and text mode.
+// reporting, sign out / sign in, text mode, "Continue with Facebook"
+// (against a stand-in for Facebook, served locally) and deleting an account.
 //
 //   npm i -D playwright && npx playwright install chromium   (once, locally)
 //   npm run test:e2e
