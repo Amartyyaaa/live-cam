@@ -2000,6 +2000,9 @@ p {
 .google-slot {
   display: flex;
   min-height: 44px;
+  /* Google's button is a light-scheme frame: on a dark page the browser would paint a white box behind it unless
+     the frame's own scheme matches. */
+  color-scheme: light;
 }
 /* Facebook's own colours and "f", as its brand rules ask for login buttons. */
 .btn-facebook {
