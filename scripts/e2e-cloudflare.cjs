@@ -37,7 +37,9 @@ async function startWrangler() {
   const [cmd, ...pre] = process.env.WRANGLER ? [process.env.WRANGLER] : ['npx', '--yes', 'wrangler@4'];
   const args = [...pre, 'dev', '--port', String(PORT), '--ip', '127.0.0.1', '--persist-to', state,
     '--var', 'REPORT_THRESHOLD:1', '--var', 'INTEREST_WAIT_MS:1500', '--var', 'REMATCH_AFTER_MS:3000',
-    '--var', 'CONTACT_EMAIL:support@clock1t.example'];
+    '--var', 'CONTACT_EMAIL:support@clock1t.example',
+    // Anonymous mode even when wrangler.jsonc has the live site's sign-in IDs.
+    '--var', 'GOOGLE_CLIENT_ID:', '--var', 'FACEBOOK_APP_ID:'];
   const child = spawn(cmd, args, { cwd: ROOT, env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: 'true' }, stdio: ['ignore', 'pipe', 'pipe'] });
   let log = '';
   child.stdout.on('data', (d) => (log += d));

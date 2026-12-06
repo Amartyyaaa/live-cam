@@ -25,7 +25,7 @@
     // Sign-in buttons. Each one appears once it is set up; with at least one, people must sign in
     // before chatting. While both are off, the site runs in anonymous mode (the 18+ guidelines dialog only).
     // "Continue with Google": paste your Google OAuth client ID (README → "Sign in with Google").
-    "GOOGLE_CLIENT_ID": "",
+    "GOOGLE_CLIENT_ID": "371426405622-mj47akci6vgmtutmn791ku0340g57d1v.apps.googleusercontent.com",
     // "Continue with Facebook": paste your Facebook App ID, and add the App Secret in the Cloudflare
     // dashboard as a *Secret* named FACEBOOK_APP_SECRET (never here). README → "Sign in with Facebook".
     "FACEBOOK_APP_ID": "",
