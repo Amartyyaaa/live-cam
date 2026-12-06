@@ -160,7 +160,7 @@
   "faq.a5": "Personas mayores de 18 años que acepten nuestras Normas de la comunidad.",
   "auth.title": "Inicia sesión para empezar a chatear",
   "auth.subtitle": "Nadie verá tu nombre ni tu correo.",
-  "auth.more": "Más opciones para iniciar sesión",
+  "auth.withEmail": "Continuar con correo electrónico",
   "auth.facebook": "Continuar con Facebook",
   "auth.tab.signIn": "Iniciar sesión",
   "auth.tab.signUp": "Crear cuenta",

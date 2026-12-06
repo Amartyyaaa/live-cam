@@ -57,7 +57,7 @@ lobby with your camera preview → **Start** → meet someone. Nobody is matched
 - Video **blurs while you're reporting**; optional “blur new people until I tap”
 - Links blocked in chat (anti-spam/scam), message cleaning, rate limits on everything
 - Admin API to review reports (with the last messages of the reported chat), accounts, and ban/unban
-- Strangers never see names or emails — only a country flag; passwords hashed with scrypt; no ads/trackers;
+- Strangers never see names or emails — only a country flag; passwords never leave the browser; no ads/trackers;
   IPs stored only as keyed hashes; optional `FORCE_RELAY` hides IPs from strangers
 - Strict security headers (CSP with no inline scripts, no framing, camera/mic limited to the site), HttpOnly session cookies
 
@@ -172,9 +172,12 @@ Everything is set with environment variables — see [`.env.example`](.env.examp
 Before anyone is matched they must be signed in and have accepted the community guidelines; the server enforces this
 too, not just the page.
 
-- **Email & password** accounts are stored in `DATA_DIR/users.json` with scrypt-hashed passwords. There is **no email
-  verification or password reset yet** (both need an email provider). For a public launch either add them, or set
-  `ALLOW_EMAIL_SIGNUP=false` and offer Google sign-in only.
+- **Email & password** (**Continue with email**) — the password never leaves the visitor's browser: it is stretched
+  there into a key (PBKDF2-SHA256, 600,000 rounds, salted with the email address — `public/js/password.js`), and the
+  server keeps only a salted hash of that key (`server/users.js`). Because the slow part runs in the browser, this
+  also fits Cloudflare's free plan. Accounts live in `DATA_DIR/users.json` (Node) or the Lobby's database
+  (Cloudflare). There is **no email verification or password reset yet** (both need an email provider). For a public
+  launch either add them, or set `ALLOW_EMAIL_SIGNUP=false` and offer Google and Facebook only.
 - **Continue with Google** — create a client ID (free, about 5 minutes):
   1. Open [Google Cloud Console](https://console.cloud.google.com/), sign in with your Google account and create a
      project (any name, e.g. Clock1t).
@@ -250,13 +253,13 @@ the settings.
 
 Settings live in `wrangler.jsonc` → `"vars"` (they are applied on every deploy, so change them there):
 
-- `GOOGLE_CLIENT_ID` and `FACEBOOK_APP_ID` — while both are empty the site runs in **anonymous mode** (the 18+
-  guidelines dialog, no accounts). Set either one up as described in [Accounts & sign-in](#accounts--sign-in), with
-  `https://clock1t.<your-subdomain>.workers.dev` as your site, and paste the ID here: from then on people sign in
-  before chatting. Facebook also needs its App Secret, as a dashboard *Secret* (below).
+- `GOOGLE_CLIENT_ID`, `FACEBOOK_APP_ID` and `ALLOW_EMAIL_SIGNUP` — the ways to sign in. Set Google or Facebook up as
+  described in [Accounts & sign-in](#accounts--sign-in), with `https://clock1t.<your-subdomain>.workers.dev` as your
+  site, and paste the ID here; Facebook also needs its App Secret, as a dashboard *Secret* (below).
+  `ALLOW_EMAIL_SIGNUP: "true"` adds **Continue with email**: the slow password hashing runs in each visitor's
+  browser, so it fits the free plan's ~10 ms of computing per request. With at least one way on, people sign in before
+  chatting; with all three off the site runs in **anonymous mode** (the 18+ guidelines dialog, no accounts).
 - `CONTACT_EMAIL` — shown on the Terms and Privacy pages.
-- Email + password sign-up stays off (`ALLOW_EMAIL_SIGNUP: "false"`): the free plan allows about 10 ms of computing
-  per request, too little to check passwords safely.
 
 Secrets go in the dashboard instead (**your Worker → Settings → Variables and Secrets → Add**, type *Secret*; they are
 kept across deploys): `FACEBOOK_APP_SECRET` for Facebook sign-in, `ADMIN_TOKEN` for the admin API, and optionally `CLOUDFLARE_TURN_KEY_ID` + `CLOUDFLARE_TURN_API_TOKEN` for a TURN
@@ -454,7 +457,8 @@ npm run test:cloudflare
 ```
 
 The Cloudflare version end to end: starts `wrangler dev` (Cloudflare's own runtime, locally) and runs real browsers
-through guidelines, lobby, matching via the Durable Object, video, chat, bans that survive a reload, and text mode.
+through guidelines, lobby, matching via the Durable Object, video, chat, bans that survive a reload, and text mode —
+then, on a second run with email sign-up on: sign up, a wrong password, and signing back in.
 
 ## Project structure
 
@@ -470,7 +474,7 @@ server/             shared by both runtimes, except where noted
   matchmaker.js     the matching queue (pure, unit-tested)
   moderation.js     reports, strikes, bans
   api.js            JSON API: sign-in, guidelines, stats, admin
-  users.js          accounts (scrypt passwords, guidelines acceptance)
+  users.js          accounts (password-key hashes, guidelines acceptance)
   session.js        signed session cookies
   google.js         Google ID-token checks (Web Crypto)
   facebook.js       Facebook Login (server-side code flow)
@@ -482,7 +486,7 @@ worker/             Cloudflare: index.js (pages, routing), lobby.js (Durable Obj
 wrangler.jsonc      Cloudflare settings
 public/
   js/               browser modules: main (screens), intro (word-cloud animation), account (sign-in &
-                    guidelines), lobby, camera, chat, peer (WebRTC), media, i18n…
+                    guidelines), password (stretches passwords), lobby, camera, chat, peer (WebRTC), media, i18n…
   img/              landing-page photos and device mockups (built from assets/photos by gen:landing)
   css/app.css       the design system
   fonts/ icons/     self-hosted fonts, Lucide icon sprite, app icons

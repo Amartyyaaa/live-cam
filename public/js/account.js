@@ -2,6 +2,7 @@
 // community-guidelines dialog and the avatar menu (sign out, delete account).
 
 import { config, t } from './i18n.js';
+import { passwordKey } from './password.js';
 import { $, $$, openDialog, toast } from './ui.js';
 
 const ERRORS = {
@@ -114,7 +115,7 @@ export class Account extends EventTarget {
     facebookButton.href = `/api/auth/facebook?${new URLSearchParams({ next: config.homeUrl || '/', continue: next })}`;
     $('#google-slot').hidden = true;
     $('.auth-social').hidden = !social;
-    // With Google or Facebook on, the email form hides behind "More sign-in options".
+    // With Google or Facebook on, the email form opens from the "Continue with email" button below theirs.
     $('#email-auth').hidden = social || !email;
     $('#auth-more').hidden = !(social && email);
     if (google) this.#renderGoogle();
@@ -199,8 +200,12 @@ export class Account extends EventTarget {
       if (pass.length < 8) return this.#showError(signup ? 'weak' : 'invalid');
       const submit = form.querySelector('.auth-submit');
       submit.disabled = true;
-      const res = await api(signup ? '/api/auth/signup' : '/api/auth/login', signup ? { name, email, password: pass } : { email, password: pass });
+      submit.setAttribute('aria-busy', 'true');
+      // The password is stretched here and only the result is sent (password.js): a moment of work for this device.
+      const key = await passwordKey(email, pass).catch(() => null); // null: no Web Crypto (very old browser)
+      const res = key ? await api(signup ? '/api/auth/signup' : '/api/auth/login', signup ? { name, email, key } : { email, key }) : {};
       submit.disabled = false;
+      submit.removeAttribute('aria-busy');
       if (res.user) {
         form.reset();
         return this.#signedIn(res.user);

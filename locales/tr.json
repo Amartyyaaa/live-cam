@@ -160,7 +160,7 @@
   "faq.a5": "Topluluk Kurallarımızı kabul eden 18 yaş ve üzeri yetişkinler.",
   "auth.title": "Sohbete başlamak için giriş yap",
   "auth.subtitle": "Kimse adını veya e-postanı görmez.",
-  "auth.more": "Diğer giriş seçenekleri",
+  "auth.withEmail": "E-posta ile devam et",
   "auth.facebook": "Facebook ile devam et",
   "auth.tab.signIn": "Giriş yap",
   "auth.tab.signUp": "Hesap oluştur",

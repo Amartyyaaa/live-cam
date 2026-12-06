@@ -31,6 +31,7 @@
   <link rel="modulepreload" href="/js/ui.js">
   <link rel="modulepreload" href="/js/intro.js">
   <link rel="modulepreload" href="/js/account.js">
+  <link rel="modulepreload" href="/js/password.js">
   <link rel="modulepreload" href="/js/lobby.js">
   <link rel="modulepreload" href="/js/camera.js">
   <link rel="modulepreload" href="/js/chat.js">
@@ -257,9 +258,12 @@
             <svg class="facebook-logo" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#fff"/><path fill="#1877f2" d="M10.2 24v-8.6H7.4v-3.3h2.8V9.7c0-3.2 1.9-5 4.8-5 1 0 1.8.1 2.2.2v2.9h-1.5c-1.5 0-1.9.7-1.9 1.8v2.5h3.4l-.5 3.3h-2.9V24z"/></svg>
             <span>{{t:auth.facebook}}</span>
           </a>
+          <button type="button" class="btn btn-email" id="auth-more" hidden>
+            <svg class="icon" aria-hidden="true"><use href="/icons.svg#i-mail"/></svg>
+            <span>{{t:auth.withEmail}}</span>
+          </button>
         </div>
         <p class="auth-error" id="auth-error" role="alert" hidden></p>
-        <button type="button" class="link-btn" id="auth-more" hidden>{{t:auth.more}}</button>
 
         <div class="email-auth" id="email-auth" hidden>
           <div class="tabs" role="tablist">

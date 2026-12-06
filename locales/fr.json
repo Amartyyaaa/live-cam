@@ -160,7 +160,7 @@
   "faq.a5": "Les adultes de 18 ans ou plus qui acceptent nos Règles de la communauté.",
   "auth.title": "Connectez-vous pour discuter",
   "auth.subtitle": "Personne ne voit votre nom ni votre e-mail.",
-  "auth.more": "Autres options de connexion",
+  "auth.withEmail": "Continuer avec une adresse e-mail",
   "auth.facebook": "Continuer avec Facebook",
   "auth.tab.signIn": "Se connecter",
   "auth.tab.signUp": "Créer un compte",

@@ -160,7 +160,7 @@
   "faq.a5": "Erwachsene ab 18 Jahren, die unsere Community-Richtlinien akzeptieren.",
   "auth.title": "Melde dich an und leg los",
   "auth.subtitle": "Niemand sieht deinen Namen oder deine E-Mail.",
-  "auth.more": "Weitere Anmeldeoptionen",
+  "auth.withEmail": "Weiter mit E-Mail",
   "auth.facebook": "Weiter mit Facebook",
   "auth.tab.signIn": "Anmelden",
   "auth.tab.signUp": "Konto erstellen",

@@ -9,28 +9,32 @@ import crypto from 'node:crypto';
 /** Bump when the Terms / Guidelines change: everyone is asked to agree again. */
 export const GUIDELINES_VERSION = 1;
 
-const SCRYPT = { N: 16384, r: 8, p: 1, keylen: 64 };
-const CONTROL_CHARS = /[\u0000-\u001F\u007F-\u009F‪-‮⁦-⁩]/g;
+const CONTROL_CHARS = /[\u0000-\u001F\u007F-\u009F\u202A-\u202E\u2066-\u2069]/g;
 
-function scrypt(password, salt, keylen, opts) {
-  return new Promise((resolve, reject) =>
-    crypto.scrypt(password, salt, keylen, { ...opts, maxmem: 64 * 1024 * 1024 }, (err, key) =>
-      err ? reject(err) : resolve(key),
-    ),
-  );
+/**
+ * Email + password accounts. The password itself never reaches the server: the browser stretches it into a key
+ * (PBKDF2-SHA256, 600,000 rounds, salted with the email — public/js/password.js) and sends that. Here the key gets
+ * a random salt and one SHA-256, which is enough because the slow part was done in the browser: a stolen database
+ * still costs 600,000 rounds per guess. (Hashing on the server instead would need ~50 ms of computing per sign-in,
+ * more than Cloudflare's free plan allows per request.)
+ */
+export const PASSWORD_KEY = /^[A-Za-z0-9_-]{43}$/; // 32 bytes as base64url, no padding
+
+function keyDigest(salt, key) {
+  return crypto.createHash('sha256').update(salt).update(Buffer.from(key, 'base64url')).digest();
 }
 
-export async function hashPassword(password) {
+export function hashKey(key) {
+  if (typeof key !== 'string' || !PASSWORD_KEY.test(key)) throw new AuthError('key');
   const salt = crypto.randomBytes(16);
-  const hash = await scrypt(password, salt, SCRYPT.keylen, SCRYPT);
-  return ['scrypt', SCRYPT.N, SCRYPT.r, SCRYPT.p, salt.toString('base64'), hash.toString('base64')].join('$');
+  return ['key-sha256', salt.toString('base64'), keyDigest(salt, key).toString('base64')].join('$');
 }
 
-export async function verifyPassword(password, stored) {
-  const [alg, N, r, p, salt, hash] = String(stored || '').split('$');
-  if (alg !== 'scrypt' || !salt || !hash) return false;
+export function verifyKey(key, stored) {
+  const [alg, salt, hash] = String(stored || '').split('$');
+  if (alg !== 'key-sha256' || !salt || !hash || typeof key !== 'string' || !PASSWORD_KEY.test(key)) return false;
   const expected = Buffer.from(hash, 'base64');
-  const actual = await scrypt(password, Buffer.from(salt, 'base64'), expected.length, { N: +N, r: +r, p: +p });
+  const actual = keyDigest(Buffer.from(salt, 'base64'), key);
   return actual.length === expected.length && crypto.timingSafeEqual(actual, expected);
 }
 
@@ -100,23 +104,21 @@ export class UserStore {
     return (normalized && this.byEmail.get(normalized)) || null;
   }
 
-  async createWithPassword({ name, email, password }) {
+  /** Creates an email account from the key the browser derived from the password (see PASSWORD_KEY). */
+  createWithPassword({ name, email, key }) {
     const cleanName = normalizeName(name);
     const cleanEmail = normalizeEmail(email);
     if (!cleanName) throw new AuthError('name');
     if (!cleanEmail) throw new AuthError('email');
-    if (typeof password !== 'string' || password.length < 8 || password.length > 200) throw new AuthError('weak');
-    if (this.byEmail.has(cleanEmail)) throw new AuthError('exists');
-    const passwordHash = await hashPassword(password);
-    // Check again after the (async) hashing: two sign-ups may have raced.
+    const passwordHash = hashKey(key);
     if (this.byEmail.has(cleanEmail)) throw new AuthError('exists');
     return this.#create({ name: cleanName, email: cleanEmail, provider: 'email', passwordHash });
   }
 
-  async checkPassword(email, password) {
+  /** The account for this email if `key` matches its password, else null (same work either way). */
+  checkPassword(email, key) {
     const user = this.findByEmail(email);
-    // Hash anyway when the account doesn't exist, so timing doesn't reveal which emails are registered.
-    const ok = await verifyPassword(typeof password === 'string' ? password : '', user?.passwordHash ?? DUMMY_HASH);
+    const ok = verifyKey(key, user?.passwordHash ?? DUMMY_HASH);
     return ok && user?.passwordHash ? user : null;
   }
 
@@ -228,5 +230,6 @@ export class UserStore {
   }
 }
 
-// A valid hash of a random password, used to keep login timing constant.
-const DUMMY_HASH = 'scrypt$16384$8$1$AAAAAAAAAAAAAAAAAAAAAA==$' + Buffer.alloc(64).toString('base64');
+// A well-formed hash no key matches, so a login for an unknown email does the same work as one for a real account.
+// (Fixed bytes: Cloudflare doesn't allow random values while a module loads.)
+const DUMMY_HASH = ['key-sha256', Buffer.alloc(16).toString('base64'), Buffer.alloc(32).toString('base64')].join('$');

@@ -100,8 +100,8 @@ The whole page: [home-full.jpg](screenshots/home-full.jpg).
 
 ### Sign in → guidelines → lobby
 
-**Start** never matches anyone straight away. Signed-out visitors get the sign-in screen (Continue with Google; email
-and password under “More sign-in options”), then the community guidelines sheet — two checkboxes, **Agree all &
+**Start** never matches anyone straight away. Signed-out visitors get the sign-in screen (Continue with Google or Facebook; email
+and password under “Continue with email”), then the community guidelines sheet — two checkboxes, **Agree all &
 continue** or **I disagree** — and finally the lobby: your camera preview next to a panel with the Video/Text switch,
 interests, the language filter and **Start**. Matching begins only when that button is pressed; returning users go
 straight to the lobby.

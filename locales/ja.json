@@ -160,7 +160,7 @@
   "faq.a5": "コミュニティガイドラインに同意した18歳以上の方です。",
   "auth.title": "ログインしてチャットを始めよう",
   "auth.subtitle": "あなたの名前やメールアドレスが相手に見えることはありません。",
-  "auth.more": "その他のログイン方法",
+  "auth.withEmail": "メールアドレスで続ける",
   "auth.facebook": "Facebookで続ける",
   "auth.tab.signIn": "ログイン",
   "auth.tab.signUp": "アカウント作成",

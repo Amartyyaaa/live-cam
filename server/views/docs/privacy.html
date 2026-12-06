@@ -10,7 +10,8 @@ and why.</p>
 <ul>
   <li><strong>Your account.</strong> To keep the Service safe you need an account to chat. We store your name, email
     address, when you created the account and last signed in, and when you accepted our Community Guidelines. If you
-    sign up with email, we store your password only as a salted one-way hash (scrypt) — never the password itself.
+    sign up with email, your password never leaves your device: your browser turns it into a key with a slow one-way
+    function (PBKDF2), and we store only a salted one-way hash of that key — never the password itself.
     If you choose <em>Continue with Google</em>, Google shares your name, email address, Google account ID and a link
     to your profile picture with us; your Google account is covered by Google’s own privacy policy. If you choose
     <em>Continue with Facebook</em>, Facebook shares only your name and an ID that Facebook makes just for

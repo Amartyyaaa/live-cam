@@ -3,8 +3,8 @@
 // worker/lobby.js to Cloudflare.
 //
 //   GET  /me                    current user + which sign-in methods exist
-//   POST /auth/signup           { name, email, password }
-//   POST /auth/login            { email, password }
+//   POST /auth/signup           { name, email, key }   key: the password as stretched by the browser
+//   POST /auth/login            { email, key }         (public/js/password.js) — never the password itself
 //   POST /auth/google           { credential }   (Google ID token)
 //   GET  /auth/facebook         → Facebook's login dialog → GET /auth/facebook/callback (see facebook.js)
 //   POST /auth/logout
@@ -140,7 +140,7 @@ export function createApi({ config, users, moderation, google, facebook = { enab
         const stop = limited() || (!config.auth.allowEmail && json(403, { error: 'email_disabled' }));
         if (stop) return stop;
         try {
-          return withSession(req, await users.createWithPassword(body), 201);
+          return withSession(req, users.createWithPassword(body), 201);
         } catch (err) {
           return failed(err);
         }
@@ -149,7 +149,7 @@ export function createApi({ config, users, moderation, google, facebook = { enab
         const stop = limited() || (!config.auth.allowEmail && json(403, { error: 'email_disabled' }));
         if (stop) return stop;
         try {
-          const user = await users.checkPassword(body.email, body.password);
+          const user = users.checkPassword(body.email, body.key);
           if (!user) throw new AuthError('invalid');
           const ban = banned(user);
           if (ban) return ban;

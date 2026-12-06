@@ -2004,39 +2004,49 @@ p {
      the frame's own scheme matches. */
   color-scheme: light;
 }
-/* Facebook's own colours and "f", as its brand rules ask for login buttons. */
-.btn-facebook {
-  --btn-bg: #1877f2;
-  --btn-ink: #fff;
+/* Sign-in buttons under Google's: icon, label, and a matching gap on the right so the label stays centred. */
+.btn-facebook,
+.btn-email {
   display: grid;
   grid-template-columns: 28px 1fr 28px;
   gap: 8px;
   width: 100%;
   max-width: 380px;
-  min-height: 40px; /* the height of Google's button above it */
+  min-height: 40px; /* the height of Google's button above them */
   padding: 0 6px;
   font-family: var(--font-body);
   font-size: 0.9rem;
   font-weight: 600;
+}
+/* Facebook's own colours and "f", as its brand rules ask for login buttons. */
+.btn-facebook {
+  --btn-bg: #1877f2;
+  --btn-ink: #fff;
 }
 @media (hover: hover) {
   .btn-facebook:hover {
     --btn-bg: #166fe5;
   }
 }
+.btn-email {
+  box-shadow: inset 0 0 0 1.5px var(--line-strong);
+}
+.btn-email .icon {
+  justify-self: center;
+  width: 20px;
+  height: 20px;
+}
+@media (hover: hover) {
+  .btn-email:hover {
+    --btn-bg: var(--surface-2);
+  }
+}
+.auth-submit[aria-busy='true'] {
+  cursor: progress;
+}
 .facebook-logo {
   width: 28px;
   height: 28px;
-}
-.link-btn {
-  justify-self: center;
-  padding: 6px;
-  border: 0;
-  background: none;
-  color: var(--ink-2);
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 .email-auth {
   display: grid;

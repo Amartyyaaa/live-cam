@@ -160,7 +160,7 @@
   "faq.a5": "年满18岁并同意社区准则的成年人。",
   "auth.title": "登录后开始聊天",
   "auth.subtitle": "别人看不到你的名字或邮箱。",
-  "auth.more": "更多登录方式",
+  "auth.withEmail": "使用邮箱继续",
   "auth.facebook": "使用 Facebook 继续",
   "auth.tab.signIn": "登录",
   "auth.tab.signUp": "注册账号",

@@ -160,7 +160,7 @@
   "faq.a5": "Adults aged 18 or older who agree to our Community Guidelines.",
   "auth.title": "Sign in to start chatting",
   "auth.subtitle": "Strangers never see your name or email.",
-  "auth.more": "More sign-in options",
+  "auth.withEmail": "Continue with email",
   "auth.facebook": "Continue with Facebook",
   "auth.tab.signIn": "Sign in",
   "auth.tab.signUp": "Create account",

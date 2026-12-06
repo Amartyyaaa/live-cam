@@ -160,7 +160,7 @@
   "faq.a5": "Pessoas com 18 anos ou mais que aceitem nossas Diretrizes da comunidade.",
   "auth.title": "Entre para começar a conversar",
   "auth.subtitle": "Ninguém vê seu nome nem seu e-mail.",
-  "auth.more": "Mais opções de login",
+  "auth.withEmail": "Continuar com e-mail",
   "auth.facebook": "Continuar com o Facebook",
   "auth.tab.signIn": "Entrar",
   "auth.tab.signUp": "Criar conta",

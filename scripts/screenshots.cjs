@@ -122,7 +122,7 @@ async function main() {
     await formed(page);
     await page.click(`#intro [data-start="${mode}"]`);
     await page.waitForSelector('#view-auth:not([hidden])');
-    await page.click('#auth-more'); // "More sign-in options" opens the email form under the Facebook button
+    await page.click('#auth-more'); // "Continue with email" opens the email form under the Facebook button
     await page.click('#email-auth [data-tab="signup"]');
     await page.fill('#auth-form [name=name]', name);
     await page.fill('#auth-form [name=email]', `${name.toLowerCase()}${++accounts}@example.com`);

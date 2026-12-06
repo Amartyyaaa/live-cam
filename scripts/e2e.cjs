@@ -164,7 +164,7 @@ async function main() {
     });
 
     await step('sign-up form validates and creates the account', async () => {
-      await alice.click('#auth-more'); // with Facebook on, the email form waits behind "More sign-in options"
+      await alice.click('#auth-more'); // with Facebook on, the email form opens from "Continue with email"
       await alice.click('#email-auth [data-tab="signup"]');
       await alice.fill('#auth-form [name=name]', 'Alice');
       await alice.fill('#auth-form [name=email]', 'alice@example.com');
@@ -322,7 +322,7 @@ async function main() {
       assert.equal(await dave.evaluate(() => window.__app.camera.live), false, 'camera released');
       await dave.click('#intro [data-start="video"]');
       await visible(dave, 'auth');
-      await dave.click('#auth-more'); // the email form hides behind "More sign-in options" when Facebook is on
+      await dave.click('#auth-more'); // with Facebook on, the email form opens from "Continue with email"
       await dave.click('#email-auth [data-tab="signin"]');
       await dave.fill('#auth-form [name=email]', credentials(dave).email);
       await dave.fill('#auth-form [name=password]', 'wrong-password');
@@ -339,7 +339,7 @@ async function main() {
       const fiona = await user('Fiona', { timezoneId: 'Europe/Madrid', locale: 'es-ES' });
       await fiona.click('#intro [data-start="text"]');
       await visible(fiona, 'auth');
-      assert.equal(await fiona.isVisible('#email-auth'), false, 'the email form waits behind "More sign-in options"');
+      assert.equal(await fiona.isVisible('#email-auth'), false, 'the email form waits behind "Continue with email"');
       await fiona.click('#facebook-btn');
       await fiona.waitForSelector('#dlg-guidelines[open]', { timeout: STEP_TIMEOUT });
       assert.equal(new URL(fiona.url()).pathname + new URL(fiona.url()).search, '/es', 'back on the Spanish page, URL cleaned up');

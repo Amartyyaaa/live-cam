@@ -9,6 +9,10 @@ import { createServer } from '../server/app.js';
 import { loadConfig } from '../server/config.js';
 import { FacebookLogin } from '../server/facebook.js';
 
+// What a browser sends instead of a password (public/js/password.js); any well-formed key does for these tests.
+const keyFor = (password) => crypto.createHash('sha256').update(password).digest('base64url');
+const PASSWORD = keyFor('password123');
+
 const quiet = { ...console, info() {}, warn() {}, error() {} };
 let server;
 let base;
@@ -39,7 +43,7 @@ async function account({ url = base, accept = true, name = 'Tester' } = {}) {
   const res = await fetch(`${url}/api/auth/signup`, {
     method: 'POST',
     headers: JSON_HEADERS,
-    body: JSON.stringify({ name, email: `${crypto.randomUUID()}@example.com`, password: 'password123' }),
+    body: JSON.stringify({ name, email: `${crypto.randomUUID()}@example.com`, key: PASSWORD }),
   });
   assert.equal(res.status, 201);
   const cookie = res.headers.get('set-cookie').split(';')[0];
@@ -132,12 +136,12 @@ describe('accounts', () => {
     const signup = await fetch(`${base}/api/auth/signup`, {
       method: 'POST',
       headers: JSON_HEADERS,
-      body: JSON.stringify({ name: 'Sam', email, password: 'password123' }),
+      body: JSON.stringify({ name: 'Sam', email, key: PASSWORD }),
     });
     assert.match(signup.headers.get('set-cookie'), /HttpOnly; SameSite=Lax/);
-    const bad = await fetch(`${base}/api/auth/login`, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ email, password: 'nope-nope' }) });
+    const bad = await fetch(`${base}/api/auth/login`, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ email, key: keyFor('nope-nope') }) });
     assert.deepEqual([bad.status, (await bad.json()).error], [401, 'invalid']);
-    const good = await fetch(`${base}/api/auth/login`, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ email, password: 'password123' }) });
+    const good = await fetch(`${base}/api/auth/login`, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ email, key: PASSWORD }) });
     assert.equal((await good.json()).user.name, 'Sam');
     const out = await fetch(`${base}/api/auth/logout`, { method: 'POST', headers: JSON_HEADERS, body: '{}' });
     assert.match(out.headers.get('set-cookie'), /Max-Age=0/);
@@ -148,7 +152,7 @@ describe('accounts', () => {
     const signup = await fetch(`${base}/api/auth/signup`, {
       method: 'POST',
       headers: JSON_HEADERS,
-      body: JSON.stringify({ name: 'Del', email, password: 'password123' }),
+      body: JSON.stringify({ name: 'Del', email, key: PASSWORD }),
     });
     const cookie = signup.headers.get('set-cookie').split(';')[0];
     const unconfirmed = await fetch(`${base}/api/me/delete`, { method: 'POST', headers: { ...JSON_HEADERS, cookie }, body: '{}' });
@@ -160,7 +164,7 @@ describe('accounts', () => {
     assert.match(deleted.headers.get('set-cookie'), /clock1t_session=; .*Max-Age=0/);
     const me = await (await fetch(`${base}/api/me`, { headers: { cookie } })).json();
     assert.equal(me.user, null, 'the old cookie no longer signs anyone in');
-    const login = await fetch(`${base}/api/auth/login`, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ email, password: 'password123' }) });
+    const login = await fetch(`${base}/api/auth/login`, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ email, key: PASSWORD }) });
     assert.equal(login.status, 401);
   });
 
@@ -168,7 +172,7 @@ describe('accounts', () => {
     const res = await fetch(`${base}/api/auth/login`, {
       method: 'POST',
       headers: { ...JSON_HEADERS, origin: 'https://evil.example' },
-      body: JSON.stringify({ email: 'a@b.co', password: 'x' }),
+      body: JSON.stringify({ email: 'a@b.co', key: PASSWORD }),
     });
     assert.equal(res.status, 403);
     const form = await fetch(`${base}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: 'x' });
@@ -395,7 +399,7 @@ describe('realtime', () => {
     const login = await fetch(`${base}/api/auth/login`, {
       method: 'POST',
       headers: JSON_HEADERS,
-      body: JSON.stringify({ email: me.user.email, password: 'password123' }),
+      body: JSON.stringify({ email: me.user.email, key: PASSWORD }),
     });
     assert.deepEqual([login.status, (await login.json()).error], [403, 'banned']);
 
