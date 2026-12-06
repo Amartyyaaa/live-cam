@@ -251,7 +251,8 @@ the settings.
    If the first build fails: Cloudflare builds the `main` branch unless told otherwise, and it needs the project name
    to match `"name"` in `wrangler.jsonc`. Fix both under your Worker → **Settings** (Build → Branch, and the name).
 
-Settings live in `wrangler.jsonc` → `"vars"` (they are applied on every deploy, so change them there):
+Settings live in `wrangler.jsonc` → `"vars"` (they are applied on every deploy, so change them there; a variable
+added only in the dashboard is kept, because of `"keep_vars": true`):
 
 - `GOOGLE_CLIENT_ID`, `FACEBOOK_APP_ID` and `ALLOW_EMAIL_SIGNUP` — the ways to sign in. Set Google or Facebook up as
   described in [Accounts & sign-in](#accounts--sign-in), with `https://clock1t.<your-subdomain>.workers.dev` as your
