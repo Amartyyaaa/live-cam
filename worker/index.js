@@ -4,11 +4,13 @@
 //
 // Deploy: see "Free hosting on Cloudflare" in README.md. Configuration: wrangler.jsonc.
 
+import { MAX_BODY } from '../server/api.js';
 import { loadConfig } from '../server/config.js';
 import { securityHeaders } from '../server/headers.js';
 import { createPages } from '../server/pages.js';
 import { Renderer } from '../server/render.js';
 import sources from './generated.js';
+import { sendToLobby, versionTag } from './version.js';
 
 export { Lobby } from './lobby.js';
 
@@ -41,8 +43,13 @@ export default {
       const headers = new Headers(request.headers);
       for (const name of GEO_HEADERS) headers.delete(name);
       if (request.cf?.country) headers.set('cf-ipcountry', String(request.cf.country));
-      const lobby = env.LOBBY.get(env.LOBBY.idFromName('main'));
-      const response = await lobby.fetch(new Request(request, { headers }));
+      const response = await sendToLobby({
+        lobby: () => env.LOBBY.get(env.LOBBY.idFromName('main')),
+        request,
+        headers,
+        version: versionTag(env.CF_VERSION_METADATA),
+        maxBody: MAX_BODY,
+      });
       return response.status === 101 ? response : withSecurityHeaders(response, config, url);
     }
 

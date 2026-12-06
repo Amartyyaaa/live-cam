@@ -262,6 +262,11 @@ Secrets go in the dashboard instead (**your Worker → Settings → Variables an
 kept across deploys): `FACEBOOK_APP_SECRET` for Facebook sign-in, `ADMIN_TOKEN` for the admin API, and optionally `CLOUDFLARE_TURN_KEY_ID` + `CLOUDFLARE_TURN_API_TOKEN` for a TURN
 relay. A secret `SERVER_SECRET` is optional (one is generated and stored automatically).
 
+After each deploy, or a change to a variable or secret in the dashboard, the Lobby restarts itself onto the new
+version the first time someone visits ([`worker/version.js`](worker/version.js)); people online are reconnected
+automatically. `/healthz` shows which version it runs (`"version"`, the start of the version ID in the dashboard's
+*Deployments* list).
+
 Free-plan limits: 100,000 requests a day (each page view, API call or connection counts, and chat messages count
 at roughly 1/20 of a request), resetting at 00:00 UTC; above that the site stops answering until the reset. No
 limit on how many people are online at once. Try it locally with `npm run dev:cloudflare`, test it with
@@ -472,7 +477,8 @@ server/             shared by both runtimes, except where noted
   pages.js          page routes; render.js does the i18n templating
   headers.js ice.js geo.js sanitize.js rate-limit.js client-ip.js config.js
   views/            HTML templates (+ legal docs)
-worker/             Cloudflare: index.js (pages, routing), lobby.js (Durable Object), sql-stores.js
+worker/             Cloudflare: index.js (pages, routing), lobby.js (Durable Object), sql-stores.js,
+                    version.js (moves the Lobby onto each new deploy)
 wrangler.jsonc      Cloudflare settings
 public/
   js/               browser modules: main (screens), intro (word-cloud animation), account (sign-in &

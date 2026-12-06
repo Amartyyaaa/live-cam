@@ -15,6 +15,7 @@ import { Moderation } from '../server/moderation.js';
 import { RealtimeServer, handshakeFromUrl, originChecker } from '../server/realtime.js';
 import { UserStore } from '../server/users.js';
 import { SqlModerationStore, migrate, sqlUserStorage, storedSecret } from './sql-stores.js';
+import { VERSION_HEADER, isBehind, restartingResponse, versionTag } from './version.js';
 
 const json = (body, status = 200, headers = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', ...headers } });
@@ -24,6 +25,9 @@ export class Lobby extends DurableObject {
     super(ctx, env);
     const sql = ctx.storage.sql;
     migrate(sql);
+    this.sql = sql;
+    this.version = versionTag(env.CF_VERSION_METADATA); // which deploy this Lobby runs (version.js)
+    this.restarting = false;
     const config = loadConfig(env);
     config.secret = env.SERVER_SECRET || storedSecret(sql);
     const logger = console;
@@ -62,11 +66,39 @@ export class Lobby extends DurableObject {
   }
 
   async fetch(request) {
+    if (this.restarting || (await this.#restartIfBehind(request))) return restartingResponse();
     const url = new URL(request.url);
     if (url.pathname === '/ws') return this.#websocket(request);
-    if (url.pathname === '/healthz') return json({ ok: true, ...this.chat.stats(true) }, 200, { 'Cache-Control': 'no-store' });
+    if (url.pathname === '/healthz') {
+      const version = this.version.split(' ')[0].slice(0, 8) || null; // which deploy is running, for checks after one
+      return json({ ok: true, version, ...this.chat.stats(true) }, 200, { 'Cache-Control': 'no-store' });
+    }
     if (url.pathname.startsWith('/api/')) return this.#api(request, url);
     return json({ error: 'not_found' }, 404);
+  }
+
+  /**
+   * When the Worker in front already runs a newer deploy than this Lobby, restarts onto it: answers "restarting"
+   * (the Worker sends the request again) and resets this object. Once per version, so it can never loop.
+   */
+  async #restartIfBehind(request) {
+    const theirs = request.headers.get(VERSION_HEADER);
+    if (!isBehind(this.version, theirs) || typeof this.ctx.abort !== 'function') return false;
+    const done = this.sql.exec("SELECT value FROM meta WHERE key = 'restarted_for'").toArray()[0]?.value;
+    if (done === theirs) return false; // restarted for that version already and still behind: carry on as is
+    this.restarting = true;
+    this.sql.exec("INSERT OR REPLACE INTO meta (key, value) VALUES ('restarted_for', ?)", theirs);
+    try {
+      await this.ctx.storage.sync?.(); // keep that note through the restart
+    } catch {
+      /* written anyway; sync only waits for it */
+    }
+    console.warn(`Lobby: running version ${this.version.slice(0, 8)}, the Worker runs ${theirs.slice(0, 8)}; restarting onto it`);
+    setTimeout(() => this.ctx.abort('Restarting onto the newly deployed version'), 50);
+    setTimeout(() => {
+      this.restarting = false; // in case the reset didn't happen: serve as before rather than refuse forever
+    }, 10_000);
+    return true;
   }
 
   /** The handshake as server/chat-server.js expects it: { headers, socket.remoteAddress }. */
